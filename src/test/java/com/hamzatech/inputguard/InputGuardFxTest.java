@@ -1,0 +1,449 @@
+package com.hamzatech.inputguard;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
+
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.collections.FXCollections;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.DatePicker;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.TableCell;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
+import javafx.scene.control.TextFormatter;
+import javafx.scene.control.TextInputControl;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
+import javafx.stage.StageStyle;
+import javafx.util.StringConverter;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+
+class InputGuardFxTest {
+
+    /** A text field whose focus the test controls, standing in for the user clicking into it. */
+    static final class Field extends TextField {
+        void focus(boolean on) {
+            setFocused(on);
+        }
+    }
+
+    static final class Picker extends DatePicker {
+        void focus(boolean on) {
+            setFocused(on);
+        }
+    }
+
+    private static Field focusedField(String... styleClasses) {
+        Field field = new Field();
+        field.getStyleClass().addAll(styleClasses);
+        InputGuard.apply(field);
+        field.focus(true);
+        return field;
+    }
+
+    static StringConverter<LocalDate> converter(String pattern) {
+        DateTimeFormatter format = DateTimeFormatter.ofPattern(pattern, Locale.ENGLISH);
+        return new StringConverter<>() {
+            @Override
+            public String toString(LocalDate date) {
+                return date == null ? "" : format.format(date);
+            }
+
+            @Override
+            public LocalDate fromString(String text) {
+                return text == null || text.isBlank() ? null : LocalDate.parse(text, format);
+            }
+        };
+    }
+
+    @AfterEach
+    void restore() {
+        InputGuard.editing = TextInputControl::isFocused;
+    }
+
+    // ---------------------------------------------------------------- numeric fields
+
+    @Test
+    void integerFieldRefusesLettersAndPoint() {
+        Fx.run(() -> {
+            Field field = focusedField("integer");
+            field.appendText("12");
+            field.appendText("a");
+            field.appendText(".");
+            field.appendText("3");
+            assertEquals("123", field.getText());
+        });
+    }
+
+    @Test
+    void numericIsAnAliasOfInteger() {
+        Fx.run(() -> {
+            Field field = focusedField("numeric");
+            field.appendText("4x5");
+            field.appendText("6");
+            assertEquals("6", field.getText());
+        });
+    }
+
+    @Test
+    void decimalFieldLimitsFractionDigits() {
+        Fx.run(() -> {
+            Field field = focusedField("decimal-2");
+            for (char c : "-12.345".toCharArray()) {
+                field.appendText(String.valueOf(c));
+            }
+            assertEquals("12.34", field.getText());
+        });
+    }
+
+    @Test
+    void signedFieldTakesAMinus() {
+        Fx.run(() -> {
+            Field field = focusedField("decimal-2", "signed");
+            for (char c : "-12.5".toCharArray()) {
+                field.appendText(String.valueOf(c));
+            }
+            assertEquals("-12.5", field.getText());
+        });
+    }
+
+    @Test
+    void styleClassesWrittenInOneStringAreUnderstood() {
+        Fx.run(() -> {
+            Field field = focusedField("amount-box decimal-2");
+            field.appendText("1");
+            field.appendText("x");
+            assertEquals("1", field.getText());
+        });
+    }
+
+    @Test
+    void arabicDigitsAreConverted() {
+        Fx.run(() -> {
+            Field field = focusedField("integer");
+            field.appendText("\u0667");
+            field.appendText("\u0668");
+            assertEquals("78", field.getText());
+        });
+    }
+
+    @Test
+    void pasteIsCleanedOrRefused() {
+        Fx.run(() -> {
+            Field field = focusedField("decimal-2");
+            field.replaceSelection("abc");
+            assertEquals("", field.getText());
+            field.replaceSelection("1,250.50");
+            assertEquals("1250.50", field.getText());
+            assertEquals(7, field.getCaretPosition());
+        });
+    }
+
+    @Test
+    void textSetByTheProgramIsNeverFiltered() {
+        Fx.run(() -> {
+            Field field = new Field();
+            field.getStyleClass().add("decimal-2");
+            InputGuard.apply(field);
+            field.setText("1,250.00 SAR");
+            assertEquals("1,250.00 SAR", field.getText());
+        });
+    }
+
+    @Test
+    void halfTypedNumberIsTidiedOnLeaving() {
+        Fx.run(() -> {
+            Field field = focusedField("decimal-2");
+            field.appendText("12");
+            field.appendText(".");
+            field.focus(false);
+            assertEquals("12", field.getText());
+        });
+    }
+
+    @Test
+    void freeTextRemovesTheGuard() {
+        Fx.run(() -> {
+            Field field = focusedField("integer");
+            assertNotNull(field.getTextFormatter());
+            InputGuard.freeText(field);
+            assertNull(field.getTextFormatter());
+            field.appendText("abc");
+            assertEquals("abc", field.getText());
+        });
+    }
+
+    @Test
+    void unmarkedFieldIsLeftAlone() {
+        Fx.run(() -> {
+            Field field = focusedField();
+            assertNull(field.getTextFormatter());
+        });
+    }
+
+    @Test
+    void anApplicationFormatterIsNeverReplaced() {
+        Fx.run(() -> {
+            Field field = new Field();
+            TextFormatter<String> own = new TextFormatter<>(change -> change);
+            field.setTextFormatter(own);
+            field.getStyleClass().add("integer");
+            InputGuard.apply(field);
+            assertSame(own, field.getTextFormatter());
+        });
+    }
+
+    @Test
+    void markingFromCodeAppliesAtOnceAndCanChange() {
+        Fx.run(() -> {
+            Field field = new Field();
+            InputGuard.integer(field);
+            field.focus(true);
+            field.appendText("1");
+            field.appendText(".");
+            assertEquals("1", field.getText());
+
+            InputGuard.decimal(field, 1);
+            field.appendText(".");
+            field.appendText("5");
+            field.appendText("5");
+            assertEquals("1.5", field.getText());
+            assertFalse(field.getStyleClass().contains("integer"));
+        });
+    }
+
+    // ---------------------------------------------------------------- scenes and windows
+
+    @Test
+    void watchedSceneGuardsAFieldWhenItGetsTheFocus() {
+        Fx.run(() -> {
+            Field plain = new Field();
+            Field amount = new Field();
+            amount.getStyleClass().add("decimal");
+            Scene scene = new Scene(new VBox(plain, amount));
+            InputGuard.watch(scene);
+
+            plain.requestFocus();
+            amount.requestFocus();
+            assertSame(amount, scene.getFocusOwner());
+            assertNotNull(amount.getTextFormatter());
+            assertNull(plain.getTextFormatter());
+        });
+    }
+
+    @Test
+    void watchedSceneGuardsDatePickers() {
+        Fx.run(() -> {
+            DatePicker picker = new DatePicker();
+            Scene scene = new Scene(new VBox(new TextField(), picker));
+            InputGuard.watch(scene);
+            picker.requestFocus();
+            assertNotNull(picker.getEditor().getTextFormatter());
+        });
+    }
+
+    @Test
+    void installWatchesEveryWindowAndSceneChange() {
+        Fx.run(() -> {
+            InputGuard.install();
+            Stage stage = new Stage(StageStyle.UTILITY);
+            stage.setOpacity(0);
+            Scene first = new Scene(new VBox(new TextField()), 40, 40);
+            Scene second = new Scene(new VBox(new TextField()), 40, 40);
+            stage.setScene(first);
+            stage.show();
+            try {
+                assertTrue(InputGuard.isWatched(first));
+                assertFalse(InputGuard.isWatched(second));
+                stage.setScene(second);
+                assertTrue(InputGuard.isWatched(second));
+            } finally {
+                stage.hide();
+            }
+        });
+    }
+
+    // ---------------------------------------------------------------- table cells
+
+    @Test
+    void editorInsideAMarkedCellIsGuarded() {
+        Fx.run(() -> {
+            ListCell<String> cell = new ListCell<>();
+            cell.getStyleClass().add("decimal-2");
+            Field editor = new Field();
+            cell.setGraphic(editor);
+            Scene scene = new Scene(new StackPane(cell));
+            scene.getRoot().applyCss();
+            assertSame(cell, editor.getParent(), "the editor must sit inside the cell");
+
+            InputGuard.apply(editor);
+            editor.focus(true);
+            for (char c : "1.234x".toCharArray()) {
+                editor.appendText(String.valueOf(c));
+            }
+            assertEquals("1.23", editor.getText());
+        });
+    }
+
+    @Test
+    void guardedCellFactoryGuardsItsEditor() {
+        Fx.run(() -> {
+            InputGuard.editing = control -> true;
+            TableColumn<String, BigDecimal> price = new TableColumn<>("Price");
+            price.setCellValueFactory(row -> new SimpleObjectProperty<>(new BigDecimal("1.5")));
+            price.setCellFactory(GuardedCells.decimal(2));
+            TableView<String> table = new TableView<>(FXCollections.observableArrayList("row"));
+            table.setEditable(true);
+            table.getColumns().add(price);
+
+            Stage stage = new Stage(StageStyle.UTILITY);
+            stage.setOpacity(0);
+            stage.setScene(new Scene(table, 300, 200));
+            stage.show();
+            try {
+                table.applyCss();
+                table.layout();
+                table.edit(0, price);
+
+                TextField editor = null;
+                for (Node node : table.lookupAll(".table-cell")) {
+                    if (node instanceof TableCell<?, ?> cell && cell.isEditing()
+                            && cell.getGraphic() instanceof TextField field) {
+                        editor = field;
+                    }
+                }
+                assertNotNull(editor, "an editing cell with a text field");
+                assertNotNull(editor.getTextFormatter());
+                assertEquals("1.5", editor.getText());
+                editor.appendText("x");
+                editor.appendText("2");
+                editor.appendText("9");
+                assertEquals("1.52", editor.getText());
+            } finally {
+                stage.hide();
+            }
+        });
+    }
+
+    // ---------------------------------------------------------------- date pickers
+
+    @Test
+    void datePickerRefusesLetters() {
+        Fx.run(() -> {
+            InputGuard.editing = control -> true;
+            DatePicker picker = new DatePicker();
+            picker.setConverter(converter("dd/MM/yyyy"));
+            InputGuard.apply(picker);
+            TextField editor = picker.getEditor();
+            editor.appendText("15");
+            editor.appendText("a");
+            editor.appendText("/");
+            editor.appendText("03/2026");
+            editor.appendText("x");
+            assertEquals("15/03/2026", editor.getText());
+        });
+    }
+
+    @Test
+    void datePickerWithDefaultConverterIsGuardedToo() {
+        Fx.run(() -> {
+            InputGuard.editing = control -> true;
+            DatePicker picker = new DatePicker();
+            InputGuard.apply(picker);
+            TextField editor = picker.getEditor();
+            editor.appendText("q");
+            editor.appendText("1");
+            assertEquals("1", editor.getText());
+        });
+    }
+
+    @Test
+    void dateFormatWithMonthNamesIsNotRestricted() {
+        Fx.run(() -> {
+            InputGuard.editing = control -> true;
+            DatePicker picker = new DatePicker();
+            picker.setConverter(converter("dd MMM yyyy"));
+            InputGuard.apply(picker);
+            picker.getEditor().appendText("15 Mar 2026");
+            assertEquals("15 Mar 2026", picker.getEditor().getText());
+        });
+    }
+
+    @Test
+    void valueChosenByThePickerPassesTheGuard() {
+        Fx.run(() -> {
+            InputGuard.editing = control -> true;
+            DatePicker picker = new DatePicker();
+            picker.setConverter(converter("yyyy-MM-dd"));
+            InputGuard.apply(picker);
+            // What the picker's skin does after a date is clicked in the popup.
+            picker.getEditor().setText(picker.getConverter().toString(LocalDate.of(2026, 3, 15)));
+            assertEquals("2026-03-15", picker.getEditor().getText());
+        });
+    }
+
+    @Test
+    void impossibleDateIsFlaggedOnLeaving() {
+        Fx.run(() -> {
+            Picker picker = new Picker();
+            picker.setConverter(converter("dd/MM/yyyy"));
+            InputGuard.apply(picker);
+
+            InputGuard.editing = control -> true;
+            picker.focus(true);
+            picker.getEditor().setText("99/99/9999");
+            // JavaFX's own commit on focus loss throws for a text it cannot parse and reports it to
+            // the thread's handler; keep that expected noise out of the build log.
+            Thread fxThread = Thread.currentThread();
+            Thread.UncaughtExceptionHandler handler = fxThread.getUncaughtExceptionHandler();
+            fxThread.setUncaughtExceptionHandler((thread, error) -> { });
+            try {
+                picker.focus(false);
+            } finally {
+                fxThread.setUncaughtExceptionHandler(handler);
+            }
+            assertTrue(picker.getPseudoClassStates().contains(Feedback.INVALID));
+        });
+    }
+
+    @Test
+    void realDateIsNotFlagged() {
+        Fx.run(() -> {
+            Picker picker = new Picker();
+            picker.setConverter(converter("dd/MM/yyyy"));
+            InputGuard.apply(picker);
+
+            InputGuard.editing = control -> true;
+            picker.focus(true);
+            picker.getEditor().setText("15/03/2026");
+            picker.focus(false);
+            assertFalse(picker.getPseudoClassStates().contains(Feedback.INVALID));
+        });
+    }
+
+    @Test
+    void freeTextDatePickerIsNotGuarded() {
+        Fx.run(() -> {
+            DatePicker picker = new DatePicker();
+            InputGuard.apply(picker);
+            assertNotNull(picker.getEditor().getTextFormatter());
+            InputGuard.freeText(picker);
+            assertNull(picker.getEditor().getTextFormatter());
+        });
+    }
+}
