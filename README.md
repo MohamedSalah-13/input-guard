@@ -6,6 +6,7 @@ Keeps letters out of number and date fields in JavaFX applications, and finds th
 ![JavaFX](https://img.shields.io/badge/JavaFX-21%2B-2E7DAF)
 ![Maven](https://img.shields.io/badge/Build-Maven-C71A36?logo=apachemaven&logoColor=white)
 ![JUnit 5](https://img.shields.io/badge/Tests-JUnit_5-25A162?logo=junit5&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-yellow)
 
 **English** | [العربية](README.ar.md)
 
@@ -264,3 +265,7 @@ The scanner reads the source text and does not compile it, so:
 - it fixes FXML files only. For fields built in code it reports the place and the line to add, and you edit them by hand;
 - it does not know whether a field needs negative values. Add `signed` yourself where needed;
 - after a false alarm, put `free-text` on the field.
+
+## License
+
+Released under the MIT License. See [LICENSE](LICENSE).

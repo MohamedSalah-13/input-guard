@@ -8,6 +8,7 @@
 ![JavaFX](https://img.shields.io/badge/JavaFX-21%2B-2E7DAF)
 ![Maven](https://img.shields.io/badge/Build-Maven-C71A36?logo=apachemaven&logoColor=white)
 ![JUnit 5](https://img.shields.io/badge/Tests-JUnit_5-25A162?logo=junit5&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-yellow)
 
 [English](README.md) | **العربية**
 
@@ -318,5 +319,9 @@ ProjectScanner.scan(Path.of("."), new ProjectScanner.Options(false)).assertClean
 - الإصلاح التلقائى لملفات FXML فقط. الخانات المبنية بالكود يذكر مكانها والسطر المطلوب وتُعدَّل باليد.
 - لا يعرف هل الخانة تحتاج قيماً سالبة. أضف `signed` بنفسك حيث يلزم.
 - عند إنذار خاطئ ضع `free-text` على الخانة.
+
+## الترخيص
+
+المكتبة منشورة بترخيص MIT. راجع [LICENSE](LICENSE).
 
 </div>
