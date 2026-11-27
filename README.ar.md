@@ -421,12 +421,12 @@ ProjectScanner.scan(Path.of("."), new ProjectScanner.Options(false)).assertClean
 
 نشر GitHub Release لأى tag يشغّل [الـ workflow الخاص بالنشر](.github/workflows/publish.yml)، فيرفع الـ parent pom و `input-guard` و `input-guard-scanner` (مع ملف `-cli`) إلى GitHub Packages. يتأكد أولاً أن رقم الإصدار فى الـ poms يطابق الـ tag، ويتوقف إن لم يطابقه. ولنشر tag موجود من قبل، شغّل الـ workflow يدوياً من تبويب Actions وأعطه اسم الـ tag.
 
-وللنشر من جهازك بدلاً من ذلك، أضف `<server>` بالـ id ‏`github` إلى `~/.m2/settings.xml` كما فى الأعلى، لكن بـ token له صلاحية `write:packages`، ثم انتقل إلى الـ tag وشغّل:
+وللنشر من جهازك بدلاً من ذلك، أضف `<server>` بالـ id ‏`github` إلى `~/.m2/settings.xml` كما فى الأعلى، لكن بـ token له صلاحية `write:packages`، ثم انتقل إلى الـ tag وشغّل الأمر أدناه. هو يحدد المستودع بنفسه، فيعمل أيضاً مع الـ tags الأقدم من إضافته إلى الـ poms، مثل `v2.0.0`:
 
 <div dir="ltr">
 
 ```powershell
-mvn deploy
+mvn deploy "-DaltDeploymentRepository=github::https://maven.pkg.github.com/MohamedSalah-13/input-guard"
 ```
 
 </div>

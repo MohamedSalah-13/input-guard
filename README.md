@@ -355,10 +355,10 @@ The scanner reads the source text and does not compile it, so:
 
 Publishing a GitHub Release for a tag runs the [Publish workflow](.github/workflows/publish.yml), which deploys the parent pom, `input-guard` and `input-guard-scanner` (with its `-cli` jar) to GitHub Packages. It first checks that the poms carry the tag's version, and stops if they do not. To publish a tag that already exists, run the workflow by hand from the Actions tab and give it the tag.
 
-To publish from a machine instead, add a `<server>` with the id `github` to `~/.m2/settings.xml` as above, with a token that has the `write:packages` scope, check out the tag, and run:
+To publish from a machine instead, add a `<server>` with the id `github` to `~/.m2/settings.xml` as above, with a token that has the `write:packages` scope, check out the tag, and run the command below. It names the repository itself, so it also works for tags made before the poms named it, such as `v2.0.0`:
 
 ```powershell
-mvn deploy
+mvn deploy "-DaltDeploymentRepository=github::https://maven.pkg.github.com/MohamedSalah-13/input-guard"
 ```
 
 GitHub Packages publishes a version only once: deploying the same version again is refused.

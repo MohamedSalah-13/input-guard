@@ -51,7 +51,11 @@ jobs:
 
       # The tests ran before tagging (the release steps run them) and in the Tests workflow, on Windows
       # where the JavaFX windows they open have a desktop. They are skipped here, on Linux.
+      # The repository is named here rather than taken from the poms, so tags made before the poms
+      # had <distributionManagement> (such as v2.0.0) can be published too.
       - name: Deploy to GitHub Packages
-        run: mvn --batch-mode --no-transfer-progress deploy -DskipTests
+        run: >-
+          mvn --batch-mode --no-transfer-progress deploy -DskipTests
+          -DaltDeploymentRepository=github::https://maven.pkg.github.com/${{ github.repository }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
