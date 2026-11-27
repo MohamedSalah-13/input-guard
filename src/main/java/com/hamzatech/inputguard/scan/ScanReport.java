@@ -11,14 +11,21 @@ public final class ScanReport {
         GUARD_NOT_INSTALLED,
         /** The code reads the field as a number, but the field carries no marker. Fails the check. */
         NUMERIC_UNMARKED,
+        /**
+         * The field's marker lets the user type a decimal point, but the code reads the field as a whole
+         * number, so {@code 12.5} makes that read fail. Fails the check.
+         */
+        MARKER_MISMATCH,
         /** Only the field's name suggests a number. Reported for review, does not fail the check. */
         SUSPECT_BY_NAME
     }
 
     /**
      * @param file     the FXML file, or the Java file when the field is created in code
-     * @param marker   the style class to add, or null when the scanner cannot tell
-     * @param evidence where and how the code reads the field as a number
+     * @param marker   the style class to add, or null when the scanner cannot tell; for a
+     *                 {@link Kind#MARKER_MISMATCH}, the marker that matches how the code reads the field
+     * @param evidence where and how the code reads the field as a number; for a
+     *                 {@link Kind#MARKER_MISMATCH}, also the marker the field has now
      * @param fixable  true when {@link FxmlFixer} can add the marker itself
      */
     public record Finding(Kind kind, Path file, int line, String fieldId, String marker, String evidence,
@@ -92,7 +99,10 @@ public final class ScanReport {
         return findings.stream().filter(f -> f.kind() == kind).toList();
     }
 
-    /** True when the guard is installed and no field the code reads as a number is unmarked. */
+    /**
+     * True when the guard is installed, no field the code reads as a number is unmarked, and no field
+     * marked for decimals is read as a whole number.
+     */
     public boolean isClean() {
         return isClean(false);
     }
@@ -138,6 +148,16 @@ public final class ScanReport {
                     b.append("  (fix by hand)");
                 }
                 b.append('\n');
+            }
+        }
+        List<Finding> mismatches = findings(Kind.MARKER_MISMATCH);
+        if (!mismatches.isEmpty()) {
+            b.append("\n  Marked for decimals but read as whole numbers: ").append(mismatches.size())
+                    .append("  (typing 12.5 makes the read fail: mark the field \"integer\","
+                            + " or read it as a decimal)\n");
+            for (Finding f : mismatches) {
+                b.append("    ").append(location(f)).append("  ").append(f.fieldId())
+                        .append("  [").append(f.evidence()).append("]  (fix by hand)\n");
             }
         }
         List<Finding> suspects = findings(Kind.SUSPECT_BY_NAME);
