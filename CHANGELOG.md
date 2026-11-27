@@ -19,6 +19,12 @@ All notable changes to input-guard are listed here. The format follows
   side is wrong.
 - `Markers.allowsDecimalPoint(styleClasses)` tells whether a set of style classes lets a field take a
   decimal point, decided the same way the guard decides it.
+- `Inputs` now throws `InputException` when a field cannot be read as a number. It carries the field
+  (`field()`), why (`reason()`: `NOT_A_NUMBER`, `NOT_A_WHOLE_NUMBER` or `TOO_LARGE`) and the text as
+  the user wrote it (`text()`), so a screen can show its own message, in Arabic for example, and put
+  the cursor back in the field. It extends `IllegalArgumentException` and keeps the same message, so
+  existing `catch` blocks are unaffected. `Inputs.parseDecimalOrNull` and `parseLongOrNull` throw it
+  too, with no field.
 
 ### Fixed
 

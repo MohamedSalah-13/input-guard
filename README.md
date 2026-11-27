@@ -193,7 +193,22 @@ int qty = Inputs.integer(qtyField);
 LocalDate date = Inputs.date(datePicker);                  // includes a date typed but not confirmed with Enter
 ```
 
-An empty field never throws. Text that is not a number at all (such as `12abc`) throws an `IllegalArgumentException` naming the field, because quietly turning it into zero would hide a real mistake.
+An empty field never throws. Text that is not a number at all (such as `12abc`) throws an `InputException` naming the field, because quietly turning it into zero would hide a real mistake. It carries the field, the reason and the text, so the screen can say what is wrong in its own words and put the cursor back:
+
+```java
+try {
+    invoice.setQuantity(Inputs.integer(qtyField));
+} catch (InputException e) {
+    showError(switch (e.reason()) {
+        case NOT_A_NUMBER -> "Type a number";
+        case NOT_A_WHOLE_NUMBER -> "Type a whole number";
+        case TOO_LARGE -> "The number is too large";
+    });
+    e.field().requestFocus();
+}
+```
+
+`InputException` extends `IllegalArgumentException`, so code that already catches that keeps working.
 
 ## What the Guard Does
 
