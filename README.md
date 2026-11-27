@@ -21,7 +21,7 @@ mvn install
 <dependency>
     <groupId>com.hamzatech</groupId>
     <artifactId>input-guard</artifactId>
-    <version>1.0.1</version>
+    <version>1.0.2</version>
 </dependency>
 ```
 
@@ -118,7 +118,7 @@ LocalDate date = Inputs.date(datePicker);             // يشمل تاريخاً
 
 وما **لا** يفعله، عن قصد:
 
-- لا يفحص النص الذى يضعه البرنامج نفسه بـ `setText`. المقيَّد هو ما يكتبه المستخدم فقط.
+- لا يفحص النص الذى يضعه البرنامج نفسه بـ `setText`، حتى لو كان المؤشر داخل الخانة لحظتها (مثل شاشة تحمّل سجلاً والمستخدم واقف فى إحدى خاناتها). المقيَّد هو ما يكتبه المستخدم أو يلصقه فقط.
 - لا يلمس خانة لها `TextFormatter` خاص بها.
 - لا يقيّد `DatePicker` صيغته فيها أسماء شهور مثل `15 Mar 2026`.
 - لا يسمح بإشارة السالب إلا مع `signed`.
@@ -139,7 +139,7 @@ InputGuard.install(new GuardConfig()
 ### من سطر الأوامر
 
 ```powershell
-java -jar target\input-guard-1.0.1.jar J:\java\git\my-project
+java -jar target\input-guard-1.0.2.jar J:\java\git\my-project
 ```
 
 يحتاج Java 17 أو أحدث. الخيارات:
