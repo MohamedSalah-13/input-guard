@@ -79,7 +79,7 @@
 ## التقنيات
 
 - **Java 17** أو أحدث.
-- **JavaFX 21** أو أحدث، كاعتمادية `provided`: كل تطبيق يجلب JavaFX الخاص به. الاختبارات تنجح على JavaFX 21.0.1 و 23.0.2 و 25.0.5 و 27.0.1.
+- **JavaFX 21** أو أحدث، كاعتمادية `provided`: كل تطبيق يجلب JavaFX الخاص به. ‏GitHub Actions يشغّل الاختبارات على JavaFX 21.0.1 و 23.0.2 و 25.0.5 و 27.0.1 مع كل push إلى `main` وكل pull request، وأيضًا على Java 17 مع JavaFX 21.0.1 ([الـ workflow](.github/workflows/tests.yml)).
 - **Maven** للبناء والتثبيت.
 - **JUnit 5.11** للاختبارات.
 

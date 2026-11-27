@@ -1,0 +1,54 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: JavaFX ${{ matrix.javafx }} on JDK ${{ matrix.java }}
+    # The tests open real windows and move the focus between fields, so they need a desktop.
+    # Windows runners have one; Linux would need xvfb plus a window manager to give focus reliably.
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      # Run every version even when one fails: the point is to see which ones break.
+      fail-fast: false
+      matrix:
+        include:
+          # The oldest combination the library supports (maven.compiler.release and README).
+          - { java: 17, javafx: 21.0.1 }
+          # The JavaFX versions the README says the tests pass on. JavaFX 23 and later need a newer JDK.
+          - { java: 25, javafx: 21.0.1 }
+          - { java: 25, javafx: 23.0.2 }
+          - { java: 25, javafx: 25.0.5 }
+          - { java: 25, javafx: 27.0.1 }
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+          cache: maven
+
+      - name: Run tests
+        run: mvn --batch-mode --no-transfer-progress verify "-Djavafx.version=${{ matrix.javafx }}"
+
+      - name: Keep test reports
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: surefire-reports-jdk${{ matrix.java }}-javafx${{ matrix.javafx }}
+          path: target/surefire-reports/
+          retention-days: 14
