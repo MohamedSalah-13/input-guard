@@ -26,6 +26,10 @@ All notable changes to input-guard are listed here. The format follows
   a field declared and read in a base controller (a `BaseController` shared by several screens) was
   reported as unmarked even when its FXML marked it, and failed the build. An unmarked one is now
   reported on the FXML, where `--fix` can add the marker, instead of on the base class.
+- The scanner's command line exits with `2` and a one-line message when a project folder does not
+  exist or cannot be read. Before, it printed a stack trace and exited with `1`, the code that means
+  "something was found". Every folder is now checked before any is scanned, so `--fix` no longer
+  changes the first project and then fails on a missing second one.
 
 ## [1.1.1] - 2026-11-27
 
