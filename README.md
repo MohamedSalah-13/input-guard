@@ -77,7 +77,7 @@ The images show an example form rendered with the library itself; the data in it
 ## Tech Stack
 
 - **Java 17** or later.
-- **JavaFX 21** or later, as a `provided` dependency: each application brings its own JavaFX. The test suite passes on JavaFX 21.0.1, 23.0.2, 25.0.5 and 27.0.1.
+- **JavaFX 21** or later, as a `provided` dependency: each application brings its own JavaFX. GitHub Actions runs the test suite on JavaFX 21.0.1, 23.0.2, 25.0.5 and 27.0.1 for every push to `main` and every pull request, and also on Java 17 with JavaFX 21.0.1 ([workflow](.github/workflows/tests.yml)).
 - **Maven** to build and install.
 - **JUnit 5.11** for the tests.
 
