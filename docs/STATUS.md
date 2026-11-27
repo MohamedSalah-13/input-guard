@@ -36,16 +36,17 @@ Since the 2.0 work the code lives in two modules. Paths below use `guard/` for
 - [x] Test gaps closed (review 🟡): `ScanMain` (PR #9), `Inputs.date` and every `GuardConfig` switch (PR #12), `GuardedCells.decimalAsDouble` (PR #13) — `input-guard-scanner/src/test/.../ScanMainTest.java`, `input-guard/src/test/.../GuardConfigTest.java`, `InputsTest.java`, `InputGuardFxTest.java`
 
 ## In progress
-- [ ] CI on JavaFX 21.0.1, 23.0.2, 25.0.5, 27.0.1 (JDK 25) and JavaFX 21.0.1 on JDK 17, Windows runners — workflow merged to `main` (PR #6), but no job has run yet: every run so far, the latest on `main` at 080f729 included, was refused until the account's Actions minutes reset on 2026-12-01. Re-run the latest `main` run then — `.github/workflows/tests.yml` — source: REVIEW.md recommendation 2
-- [ ] Distribution through GitHub Packages — merged in PR #15: the poms deploy there, and a Publish workflow runs on each GitHub Release or by hand for a tag. The deploy names the repository on the command line, so the `v2.0.0` tag, which predates it, can be published too. A deploy of `v2.0.0` to a local repository, and a consuming project built against such a deploy, both worked. The Publish workflow has never run, and whether anything is on GitHub Packages could not be checked from here (the `gh` token lacks `read:packages`). Still missing: the first real publish. The Publish workflow cannot run before the Actions minutes reset on 2026-12-01 (then run it by hand for `v2.0.0`), or the maintainer can run `mvn deploy` with a `write:packages` token — `pom.xml` (`distributionManagement`), `.github/workflows/publish.yml`, `README.md` (Installation, Publishing a Release) — source: REVIEW.md 🟠
+- [ ] CI on JavaFX 21.0.1, 23.0.2, 25.0.5, 27.0.1 (JDK 25) and JavaFX 21.0.1 on JDK 17, Windows runners — workflow merged to `main` (PR #6), but no job has run yet: every run so far, the latest on `main` at 080f729 included, was refused until the account's Actions minutes reset on 2026-12-01. Re-run the latest `main` run then — `.github/workflows/tests.yml` — source: REVIEW.md recommendation 2 — tracked in #28
+- [ ] Distribution through GitHub Packages — merged in PR #15: the poms deploy there, and a Publish workflow runs on each GitHub Release or by hand for a tag. The deploy names the repository on the command line, so the `v2.0.0` tag, which predates it, can be published too. A deploy of `v2.0.0` to a local repository, and a consuming project built against such a deploy, both worked. The Publish workflow has never run, and whether anything is on GitHub Packages could not be checked from here (the `gh` token lacks `read:packages`). Still missing: the first real publish. The Publish workflow cannot run before the Actions minutes reset on 2026-12-01 (then run it by hand for `v2.0.0`), or the maintainer can run `mvn deploy` with a `write:packages` token — `pom.xml` (`distributionManagement`), `.github/workflows/publish.yml`, `README.md` (Installation, Publishing a Release) — source: REVIEW.md 🟠 — tracked in #29
 
 ## Remaining
-- Nothing from the declared plan. New work would come from the open questions below.
+- Nothing from the declared plan. What is still open from `docs/REVIEW.md` is tracked as GitHub issues:
+  - Features (`enhancement`): #17 `digits-N` marker, #18 value ranges, #19 `Spinner` and `ComboBox`, #20 padding decimals on leave, #21 `Inputs.required`, #22 a text hint with the flash, #23 the scanner reporting unguarded numeric table columns.
+  - Not yet verified (`help wanted`): #25 a real consuming application and the scanner on a large project, #26 the module path and `jpackage`, #27 Linux and macOS.
 
 ## Open questions
-- Are the product ideas in `docs/REVIEW.md` (`digits-N`, value ranges, `Spinner`/`ComboBox`, padding decimals, a hint with the flash, unguarded table columns, `Inputs.required`) part of the plan? They are not counted above.
 - Will the repository stay private? With GitHub Packages, every machine that builds a consuming project needs a token with `read:packages` and access to this repository; Actions minutes also stay limited.
-- Should the scanner also fail an `integer` field read with `Integer.parseInt` that has no `max-digits-9`? The field takes 18 digits by default, so a 10-digit entry makes the read fail. Reporting it would fail most existing projects at once.
+- Should the scanner also fail an `integer` field read with `Integer.parseInt` that has no `max-digits-9`? The field takes 18 digits by default, so a 10-digit entry makes the read fail. Reporting it would fail most existing projects at once. Discussed in #24.
 
 ## History
 - 2026-11-27 (12ea190): First status review. Since the 1.0.1 review: setText fix, digit limit, v1.1.1 tag, English README, LICENSE, CHANGELOG.
@@ -53,3 +54,4 @@ Since the 2.0 work the code lives in two modules. Paths below use `guard/` for
 - 2026-11-27 (release): 2.0.0 released and tagged `v2.0.0`; nothing remains from the declared plan.
 - 2026-11-27 (feat/github-packages): distribution moved to GitHub Packages; waiting on the first publish.
 - 2026-11-27 (080f729): PR #15 merged; publishing can now handle the `v2.0.0` tag. Counts unchanged: CI and the first package publish both wait on the Actions minutes reset on 2026-12-01, or a manual `mvn deploy`.
+- 2026-11-27 (issues): what remained from `docs/REVIEW.md` became issues #17–#29; the two in-progress items link to #28 and #29.
