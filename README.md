@@ -10,6 +10,11 @@ Keeps letters out of number and date fields in JavaFX applications, and finds th
 
 **English** | [العربية](README.ar.md)
 
+<p align="center">
+  <img src="docs/screenshots/en/01-refused-letter.png" alt="An invoice form whose Quantity field flashes red after a letter was typed into it" width="368">
+</p>
+<p align="center"><em>A letter typed into the Quantity field is refused, and the field flashes red.</em></p>
+
 ## About
 
 Input Guard is a small library for JavaFX desktop applications. It does two jobs:
@@ -58,6 +63,16 @@ It is meant for data-entry screens (quantities, prices, amounts, dates) where a 
 - On JavaFX 23, an impossible date typed into a date picker is flagged again instead of being silently replaced by the last valid date.
 
 Older changes are in [CHANGELOG.md](CHANGELOG.md).
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/en/02-impossible-date.png" alt="The Invoice date field flashing red after the impossible date 45/13/2026 was typed and the user moved on to Save" width="368">
+</p>
+
+When the user leaves a date that cannot exist, such as `45/13/2026`, the date picker flashes red instead of JavaFX silently ignoring it.
+
+The images show an example form rendered with the library itself; the data in it is made up.
 
 ## Tech Stack
 
