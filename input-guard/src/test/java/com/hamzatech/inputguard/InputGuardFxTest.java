@@ -15,6 +15,7 @@ import java.util.Locale;
 import java.util.function.Consumer;
 
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.event.ActionEvent;
 import javafx.collections.FXCollections;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -26,6 +27,7 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextFormatter;
 import javafx.scene.control.TextInputControl;
+import javafx.scene.control.cell.TextFieldTableCell;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
@@ -466,6 +468,77 @@ class InputGuardFxTest {
                 }
                 assertEquals("999999999", editor.getText());
             });
+        });
+    }
+
+    @Test
+    void doubleCellLimitsDecimalsAndCommitsADouble() {
+        Fx.run(() -> {
+            InputGuard.editing = control -> true;
+            SimpleObjectProperty<Double> weight = new SimpleObjectProperty<>(2.50);
+            TableColumn<String, Double> column = new TableColumn<>("Weight");
+            column.setCellValueFactory(row -> weight);
+            column.setCellFactory(GuardedCells.decimalAsDouble(3));
+            editCell(column, editor -> {
+                assertNotNull(editor.getTextFormatter());
+                assertEquals("2.5", editor.getText(), "shown without trailing zeros");
+
+                editor.clear();
+                for (char c : "7.1259x".toCharArray()) {
+                    editor.appendText(String.valueOf(c));
+                }
+                assertEquals("7.125", editor.getText(), "at most three decimals, no letters");
+                editor.fireEvent(new ActionEvent()); // Enter
+            });
+            assertEquals(7.125, weight.get());
+        });
+    }
+
+    @Test
+    void doubleCellTakesArabicDigitsAndCommitsAnEmptyEditAsNull() {
+        Fx.run(() -> {
+            InputGuard.editing = control -> true;
+            SimpleObjectProperty<Double> weight = new SimpleObjectProperty<>(1.0);
+            TableColumn<String, Double> column = new TableColumn<>("Weight");
+            column.setCellValueFactory(row -> weight);
+            column.setCellFactory(GuardedCells.decimalAsDouble(2));
+
+            editCell(column, editor -> {
+                editor.clear();
+                for (char c : "٣٫٥".toCharArray()) {
+                    editor.appendText(String.valueOf(c));
+                }
+                assertEquals("3.5", editor.getText());
+                editor.fireEvent(new ActionEvent());
+            });
+            assertEquals(3.5, weight.get());
+
+            editCell(column, editor -> {
+                editor.clear();
+                editor.fireEvent(new ActionEvent());
+            });
+            assertNull(weight.get(), "an emptied cell holds no value, not zero");
+        });
+    }
+
+    @Test
+    void doubleCellConverterShowsPlainNumbersAndReadsGroupedOnes() {
+        Fx.run(() -> {
+            TableColumn<String, Double> column = new TableColumn<>("Weight");
+            @SuppressWarnings("unchecked")
+            TextFieldTableCell<String, Double> cell =
+                    (TextFieldTableCell<String, Double>) GuardedCells.<String>decimalAsDouble(2).call(column);
+            StringConverter<Double> converter = cell.getConverter();
+
+            assertEquals("1200", converter.toString(1200.0), "not 1.2E+3");
+            assertEquals("0", converter.toString(0.0));
+            assertEquals("0.25", converter.toString(0.25));
+            assertEquals("", converter.toString(null));
+
+            assertEquals(1250.5, converter.fromString("1,250.5"));
+            assertEquals(-3.0, converter.fromString("-3"));
+            assertNull(converter.fromString("  "));
+            assertThrows(InputException.class, () -> converter.fromString("12kg"));
         });
     }
 
