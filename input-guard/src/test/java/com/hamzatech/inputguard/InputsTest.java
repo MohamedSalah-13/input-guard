@@ -9,8 +9,12 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
+import javafx.scene.Scene;
+import javafx.scene.control.DatePicker;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.VBox;
 
 import org.junit.jupiter.api.Test;
 
@@ -123,6 +127,73 @@ class InputsTest {
             e = assertThrows(InputException.class, () -> Inputs.longOrNull(qty));
             assertSame(qty, e.field());
             assertEquals(InputException.Reason.TOO_LARGE, e.reason());
+        });
+    }
+
+    // ---------------------------------------------------------------- Inputs.date
+
+    private static final LocalDate LAST_GOOD = LocalDate.of(2026, 3, 15);
+
+    /** A picker with a skin, as on a screen: until then its editor is not what the user sees. */
+    private static DatePicker shownPicker() {
+        DatePicker picker = new DatePicker();
+        picker.setConverter(InputGuardFxTest.converter("dd/MM/yyyy"));
+        new Scene(new VBox(picker)).getRoot().applyCss();
+        return picker;
+    }
+
+    @Test
+    void dateIncludesWhatWasTypedButNotConfirmedWithEnter() {
+        Fx.run(() -> {
+            DatePicker picker = shownPicker();
+            picker.setValue(LAST_GOOD);
+            picker.getEditor().setText("20/04/2026");
+            assertEquals(LAST_GOOD, picker.getValue(), "JavaFX has not committed the typed text yet");
+
+            assertEquals(LocalDate.of(2026, 4, 20), Inputs.date(picker));
+            assertEquals(LocalDate.of(2026, 4, 20), picker.getValue(), "the picker now shows the same date");
+        });
+    }
+
+    @Test
+    void dateIsNullWhenTheEditorWasCleared() {
+        Fx.run(() -> {
+            DatePicker picker = shownPicker();
+            picker.setValue(LAST_GOOD);
+            picker.getEditor().setText("  ");
+
+            assertNull(Inputs.date(picker));
+            assertNull(picker.getValue(), "an emptied picker no longer holds the old date");
+        });
+    }
+
+    @Test
+    void dateIsNullForTextThatIsNotADateRatherThanTheOldValue() {
+        Fx.run(() -> {
+            DatePicker picker = shownPicker();
+            picker.setValue(LAST_GOOD);
+            picker.getEditor().setText("45/13/2026");
+
+            assertNull(Inputs.date(picker), "saving the old date would hide what the user sees");
+            assertEquals(LAST_GOOD, picker.getValue());
+        });
+    }
+
+    @Test
+    void dateIsTheValueBeforeThePickerIsShownOrWhenItCannotBeTypedIn() {
+        Fx.run(() -> {
+            DatePicker notShown = new DatePicker(LAST_GOOD);
+            notShown.getEditor().setText("");
+            assertEquals(LAST_GOOD, Inputs.date(notShown), "an editor without a skin is not what the user sees");
+
+            DatePicker readOnly = shownPicker();
+            readOnly.setValue(LAST_GOOD);
+            readOnly.setEditable(false);
+            readOnly.getEditor().setText("20/04/2026");
+            assertEquals(LAST_GOOD, Inputs.date(readOnly));
+
+            DatePicker empty = shownPicker();
+            assertNull(Inputs.date(empty));
         });
     }
 
