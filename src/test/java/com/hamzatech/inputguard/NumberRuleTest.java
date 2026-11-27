@@ -66,6 +66,17 @@ class NumberRuleTest {
     }
 
     @Test
+    void deletingThePointCannotJoinTooManyDigits() {
+        NumberRule rule = NumberRule.decimal(2, false, 3);
+        assertNull(rule.filter("123.45", 3, 4, ""));
+        assertEquals("", rule.filter("12.3", 2, 3, ""));
+        assertEquals("", rule.filter("123.45", 5, 6, ""));
+        // Text that already breaks the rule, as the program may set it, can always be shortened.
+        assertEquals("", rule.filter("12345", 4, 5, ""));
+        assertEquals("", rule.filter("1,250.00", 1, 2, ""));
+    }
+
+    @Test
     void withoutALimitEighteenDigitsFitAndNoMore() {
         String eighteen = "9".repeat(18);
         NumberRule rule = NumberRule.integer(false);

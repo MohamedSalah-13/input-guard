@@ -279,6 +279,24 @@ class InputGuardFxTest {
         });
     }
 
+    /** Removing the point joins the digits on both of its sides; that must not take the field past its limit. */
+    @Test
+    void deletingThePointCannotGoPastTheLimit() {
+        Fx.run(() -> {
+            Field field = focusedField("decimal-2", "max-digits-3");
+            for (char c : "123.45".toCharArray()) {
+                field.appendText(String.valueOf(c));
+            }
+            field.deleteText(3, 4);
+            assertEquals("123.45", field.getText());
+
+            field.deleteText(5, 6);
+            field.deleteText(4, 5);
+            field.deleteText(3, 4);
+            assertEquals("123", field.getText(), "the point goes once the fraction is gone");
+        });
+    }
+
     @Test
     void digitLimitFromCodeCanChange() {
         Fx.run(() -> {

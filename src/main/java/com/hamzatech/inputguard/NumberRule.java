@@ -57,7 +57,12 @@ final class NumberRule {
      */
     String filter(String oldText, int start, int end, String inserted) {
         if (inserted.isEmpty()) {
-            return inserted;
+            // Deleting only shortens a number, except that removing the point joins the digits on both of
+            // its sides, which can take the whole part past its limit: "123.45" would become "12345" under
+            // max-digits-3. Text that already breaks the rule can always be shortened.
+            String candidate = oldText.substring(0, start) + oldText.substring(end);
+            boolean breaksValidText = partial.matcher(oldText).matches() && !partial.matcher(candidate).matches();
+            return breaksValidText ? null : inserted;
         }
         String text = Digits.toAscii(inserted);
         if (text.length() > 1) {

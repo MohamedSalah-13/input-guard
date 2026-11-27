@@ -300,7 +300,8 @@ public final class InputGuard {
 
     private static UnaryOperator<TextFormatter.Change> numberFilter(NumberRule rule) {
         return change -> {
-            if (!change.isContentChange() || change.getText().isEmpty() || setByProgram(change)) {
+            // Deletions go to the rule too: removing the point can join more digits than the field allows.
+            if (!change.isContentChange() || setByProgram(change)) {
                 return change;
             }
             if (!(change.getControl() instanceof TextInputControl control) || !editing.test(control)) {
