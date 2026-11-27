@@ -44,6 +44,37 @@ class NumberRuleTest {
     }
 
     @Test
+    void digitsStopAtTheLimit() {
+        NumberRule rule = NumberRule.integer(true, 3);
+        assertEquals("3", type(rule, "-12", "3"));
+        assertNull(type(rule, "-123", "4"));
+        assertNull(type(rule, "", "1234"));
+        // A full field takes no digit in the middle, but a digit can still replace another.
+        assertNull(rule.filter("123", 0, 0, "9"));
+        assertEquals("9", rule.filter("123", 0, 1, "9"));
+    }
+
+    @Test
+    void decimalLimitCountsOnlyTheDigitsBeforeThePoint() {
+        NumberRule rule = NumberRule.decimal(2, false, 3);
+        assertEquals(".", type(rule, "123", "."));
+        assertEquals("5", type(rule, "123.4", "5"));
+        assertNull(type(rule, "123", "4"));
+        assertNull(rule.filter("123.45", 0, 0, "9"));
+        assertNull(type(rule, "", "1,234.5"));
+        assertEquals("0.5", rule.tidy(".5"));
+    }
+
+    @Test
+    void withoutALimitEighteenDigitsFitAndNoMore() {
+        String eighteen = "9".repeat(18);
+        NumberRule rule = NumberRule.integer(false);
+        assertEquals("9", type(rule, eighteen.substring(1), "9"));
+        assertNull(type(rule, eighteen, "9"));
+        assertNull(type(NumberRule.decimal(2, true), "-" + eighteen, "9"));
+    }
+
+    @Test
     void arabicDigitsBecomeAscii() {
         assertEquals("5", type(NumberRule.integer(false), "", "\u0665"));
         assertEquals(".", type(NumberRule.decimal(2, false), "1", "\u066B"));

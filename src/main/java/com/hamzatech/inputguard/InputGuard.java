@@ -173,6 +173,20 @@ public final class InputGuard {
         return field;
     }
 
+    /**
+     * At most {@code digits} digits before the decimal point; in FXML use {@code styleClass="max-digits-6"}.
+     * Combine with {@link #integer} or {@link #decimal}. Without it a field stops at 18 digits.
+     */
+    public static <T extends TextField> T maxDigits(T field, int digits) {
+        if (digits < 1 || digits > 99) {
+            throw new IllegalArgumentException("digits must be between 1 and 99: " + digits);
+        }
+        field.getStyleClass().removeIf(name -> Markers.MAX_DIGITS_N.matcher(name).matches());
+        field.getStyleClass().add(Markers.MAX_DIGITS + "-" + digits);
+        apply(field);
+        return field;
+    }
+
     /** Opt-out: the field (or date picker) takes any text and the scanner stops asking about it. */
     public static <T extends Control> T freeText(T control) {
         control.getStyleClass().removeIf(Markers::isMarker);

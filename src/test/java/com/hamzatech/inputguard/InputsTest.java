@@ -42,6 +42,15 @@ class InputsTest {
     }
 
     @Test
+    void aWholeNumberTooLongForALongIsCalledTooLarge() {
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> Inputs.parseLongOrNull("9".repeat(25)));
+        assertTrue(e.getMessage().contains("too large"), e.getMessage());
+        e = assertThrows(IllegalArgumentException.class, () -> Inputs.parseLongOrNull("12.5"));
+        assertTrue(e.getMessage().contains("not a whole number"), e.getMessage());
+    }
+
+    @Test
     void emptyFieldReadsAsZero() {
         Fx.run(() -> {
             TextField field = new TextField();

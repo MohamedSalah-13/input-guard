@@ -131,7 +131,9 @@ public final class Inputs {
         try {
             return value.longValueExact();
         } catch (ArithmeticException e) {
-            throw new IllegalArgumentException("not a whole number: \"" + text + "\"");
+            boolean whole = value.stripTrailingZeros().scale() <= 0;
+            throw new IllegalArgumentException((whole ? "number too large: \"" : "not a whole number: \"")
+                    + text + "\"");
         }
     }
 

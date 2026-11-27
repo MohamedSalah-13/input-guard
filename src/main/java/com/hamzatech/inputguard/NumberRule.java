@@ -5,6 +5,12 @@ import java.util.regex.Pattern;
 /** Decides which edits a numeric field accepts. Pure logic, no JavaFX. */
 final class NumberRule {
 
+    /**
+     * Digits allowed before the decimal point when the field sets no limit of its own. Any whole number
+     * of 18 digits fits in a {@code long}; a 19th could overflow it.
+     */
+    static final int DEFAULT_MAX_DIGITS = 18;
+
     /** 1,250 or 1,250,000.50: commas that can only be thousands separators. */
     private static final Pattern GROUPED = Pattern.compile("-?\\d{1,3}(,\\d{3})+(\\.\\d+)?");
 
@@ -13,21 +19,35 @@ final class NumberRule {
     /** Matches every text the user may pass through while typing, such as "", "-" or "12.". */
     private final Pattern partial;
 
-    private NumberRule(boolean decimal, int scale, boolean signed) {
+    private NumberRule(boolean decimal, int scale, boolean signed, int maxDigits) {
         this.decimal = decimal;
         this.signed = signed;
         String sign = signed ? "-?" : "";
+        String digits = "\\d{0," + maxDigits + "}";
         String fraction = !decimal ? "" : scale < 0 ? "(\\.\\d*)?" : "(\\.\\d{0," + scale + "})?";
-        this.partial = Pattern.compile(sign + "\\d*" + fraction);
+        this.partial = Pattern.compile(sign + digits + fraction);
     }
 
     static NumberRule integer(boolean signed) {
-        return new NumberRule(false, 0, signed);
+        return integer(signed, DEFAULT_MAX_DIGITS);
+    }
+
+    /** @param maxDigits most digits allowed; a leading minus sign does not count */
+    static NumberRule integer(boolean signed, int maxDigits) {
+        return new NumberRule(false, 0, signed, maxDigits);
     }
 
     /** @param scale maximum fraction digits, or -1 for no limit */
     static NumberRule decimal(int scale, boolean signed) {
-        return new NumberRule(true, scale, signed);
+        return decimal(scale, signed, DEFAULT_MAX_DIGITS);
+    }
+
+    /**
+     * @param scale     maximum fraction digits, or -1 for no limit
+     * @param maxDigits most digits allowed before the decimal point
+     */
+    static NumberRule decimal(int scale, boolean signed, int maxDigits) {
+        return new NumberRule(true, scale, signed, maxDigits);
     }
 
     /**
