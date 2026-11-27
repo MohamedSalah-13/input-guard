@@ -34,7 +34,7 @@
 - تحويل الأرقام العربية وفاصلتها العشرية، وتنظيف المنسوخ مثل `1,250.50` إلى `1250.50`.
 - حماية خلايا الجداول القابلة للتعديل عبر cell factories جاهزة، أو بعلامة على العمود.
 - `Inputs` يقرأ الأرقام والتواريخ من الخانات بدون الفخاخ المعتادة: الخانة الفارغة لا ترمى خطأ أبداً.
-- الفاحص يعمل من سطر الأوامر أو كاختبار، فيفشل البناء إذا ظهرت خانة رقمية جديدة بلا علامة.
+- الفاحص يعمل من سطر الأوامر أو كاختبار، فيفشل البناء إذا ظهرت خانة رقمية جديدة بلا علامة. وهو artifact مستقل، `input-guard-scanner`، فلا يُشحن أبداً داخل التطبيق.
 - لا تعتمد على أى مكتبة غير JavaFX، وهى يجلبها كل تطبيق بنفسه.
 
 ## ما الجديد
@@ -92,7 +92,7 @@
 
 ### التركيب
 
-من داخل مجلد المكتبة، مرة واحدة على كل جهاز:
+من داخل مجلد المكتبة، مرة واحدة على كل جهاز. هذا يثبّت الاثنين، الحارس والفاحص:
 
 <div dir="ltr">
 
@@ -102,9 +102,9 @@ mvn install
 
 </div>
 
-لتثبيت إصدار بعينه، انتقل إلى الـ tag الخاص به أولاً، مثل `git checkout v1.1.1`.
+لتثبيت إصدار بعينه، انتقل إلى الـ tag الخاص به أولاً، مثل `git checkout v2.0.0`.
 
-ثم فى `pom.xml` لكل مشروع:
+ثم فى `pom.xml` لكل مشروع. الحارس يُشحن مع التطبيق، والفاحص لاختباراته فقط:
 
 <div dir="ltr">
 
@@ -112,11 +112,21 @@ mvn install
 <dependency>
     <groupId>com.hamzatech</groupId>
     <artifactId>input-guard</artifactId>
-    <version>1.1.1</version>
+    <version>2.0.0</version>
+</dependency>
+<dependency>
+    <groupId>com.hamzatech</groupId>
+    <artifactId>input-guard-scanner</artifactId>
+    <version>2.0.0</version>
+    <scope>test</scope>
 </dependency>
 ```
 
 </div>
+
+احذف `input-guard-scanner` إذا كان المشروع لا يشغّل الفاحص كاختبار.
+
+**الترقية من 1.x:** الفاحص خرج من `input-guard` إلى `input-guard-scanner`. المشروع الذى تستدعى اختباراته `ProjectScanner` يحتاج الاعتمادية الثانية أعلاه، ولا شىء آخر يتغير فى الكود، والـ package كما هى `com.hamzatech.inputguard.scan`.
 
 وإذا كان المشروع يستخدم `module-info.java`:
 
@@ -291,12 +301,12 @@ InputGuard.install(new GuardConfig()
 <div dir="ltr">
 
 ```powershell
-java -jar target\input-guard-1.1.1.jar J:\java\git\my-project
+java -jar input-guard-scanner\target\input-guard-scanner-2.0.0-cli.jar J:\java\git\my-project
 ```
 
 </div>
 
-يحتاج Java 17 أو أحدث. الخيارات:
+ملف `-cli` يحمل كل ما يحتاجه، ويعمل على Java 17 أو أحدث دون JavaFX. الخيارات:
 
 | الخيار | وظيفته |
 |---|---|
@@ -310,7 +320,7 @@ java -jar target\input-guard-1.1.1.jar J:\java\git\my-project
 
 ### كاختبار يُفشل البناء
 
-أضف هذا الاختبار لكل مشروع، وبعدها لن تمر خانة رقمية جديدة بلا علامة:
+بعد إضافة `input-guard-scanner` كاعتمادية اختبار (انظر التثبيت أعلاه)، أضف هذا الاختبار لكل مشروع، وبعدها لن تمر خانة رقمية جديدة بلا علامة:
 
 <div dir="ltr">
 
