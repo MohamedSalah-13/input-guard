@@ -32,7 +32,7 @@ It is meant for data-entry screens (quantities, prices, amounts, dates) where a 
 - Arabic-Indic digits and the Arabic decimal separator are converted, and a pasted `1,250.50` is cleaned to `1250.50`.
 - Editable table cells are guarded through ready-made cell factories, or a marker on the column.
 - `Inputs` reads numbers and dates out of fields without the usual traps: an empty field never throws.
-- The project scanner runs from the command line or as a unit test, so the build fails when a new number field has no marker.
+- The project scanner runs from the command line or as a unit test, so the build fails when a new number field has no marker. It is a separate artifact, `input-guard-scanner`, so it never ships inside the application.
 - No dependencies besides JavaFX, which each application provides.
 
 ## What's New
@@ -90,23 +90,33 @@ The images show an example form rendered with the library itself; the data in it
 
 ### Installation
 
-From the library folder, once per machine:
+From the library folder, once per machine. This installs both artifacts, the guard and the scanner:
 
 ```powershell
 mvn install
 ```
 
-To install a particular release, check out its tag first, for example `git checkout v1.1.1`.
+To install a particular release, check out its tag first, for example `git checkout v2.0.0`.
 
-Then in each project's `pom.xml`:
+Then in each project's `pom.xml`. The guard ships with the application; the scanner is only for its tests:
 
 ```xml
 <dependency>
     <groupId>com.hamzatech</groupId>
     <artifactId>input-guard</artifactId>
-    <version>1.1.1</version>
+    <version>2.0.0</version>
+</dependency>
+<dependency>
+    <groupId>com.hamzatech</groupId>
+    <artifactId>input-guard-scanner</artifactId>
+    <version>2.0.0</version>
+    <scope>test</scope>
 </dependency>
 ```
+
+Leave out `input-guard-scanner` if the project does not run the scanner as a test.
+
+**Upgrading from 1.x:** the scanner moved out of `input-guard` into `input-guard-scanner`. A project whose tests call `ProjectScanner` needs the second dependency above; nothing else changes in the code, and the package is still `com.hamzatech.inputguard.scan`.
 
 If the project uses `module-info.java`:
 
@@ -243,10 +253,10 @@ Development warnings can also be turned on by running the application with `-Din
 ### From the command line
 
 ```powershell
-java -jar target\input-guard-1.1.1.jar J:\java\git\my-project
+java -jar input-guard-scanner\target\input-guard-scanner-2.0.0-cli.jar J:\java\git\my-project
 ```
 
-Needs Java 17 or later. Options:
+The `-cli` jar carries everything it needs. It runs on Java 17 or later and does not need JavaFX. Options:
 
 | Option | What it does |
 |---|---|
@@ -260,7 +270,7 @@ After `--fix`, review the change with `git diff` before committing. The fix touc
 
 ### As a test that fails the build
 
-Add this test to each project, and no new number field will get through without a marker:
+With `input-guard-scanner` as a test dependency (see [Installation](#installation)), add this test to each project, and no new number field will get through without a marker:
 
 ```java
 class InputGuardCheckTest {

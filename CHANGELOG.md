@@ -5,10 +5,29 @@ All notable changes to input-guard are listed here. The format follows
 
 ## [Unreleased]
 
+To be released as 2.0.0: the scanner moved to its own artifact, which breaks projects that call it.
+
 ### Upgrade notes
 
+- **The scanner is now a separate artifact.** `com.hamzatech.inputguard.scan` (`ProjectScanner`,
+  `ScanReport`, `FxmlFixer`, `ScanMain`) moved out of `input-guard` into `input-guard-scanner`. A
+  project whose tests call `ProjectScanner` must add it:
+  `<artifactId>input-guard-scanner</artifactId>` with `<scope>test</scope>`. The package and every
+  class name stay the same, so no code changes.
+- The command line is now `java -jar input-guard-scanner-2.0.0-cli.jar <project-dir>`. The
+  `input-guard` jar no longer runs with `java -jar`.
+- The `input-guard` module no longer exports `com.hamzatech.inputguard.scan`.
 - A project the scanner called clean can now fail it, when a field marked `decimal` or `decimal-N` is
   read as a whole number. That field was already broken: typing `12.5` into it made the read fail.
+
+### Changed
+
+- The repository builds two artifacts from one parent pom: `input-guard`, the runtime guard that
+  ships with each application, and `input-guard-scanner`, used only in tests and from the command
+  line. The application jar shrinks from 72 KB to 34 KB and no longer carries a development tool that
+  rewrites files and calls `System.exit`. `mvn install` in the repository installs both.
+- `input-guard-scanner` also builds a `-cli` jar that holds the few library classes it uses, so it
+  runs with `java -jar` on its own and without JavaFX.
 
 ### Added
 

@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.hamzatech</groupId>
+        <artifactId>input-guard-parent</artifactId>
+        <version>2.0.0</version>
+    </parent>
+
+    <artifactId>input-guard-scanner</artifactId>
+    <packaging>jar</packaging>
+    <name>Input Guard Scanner</name>
+    <description>Reads a JavaFX project's FXML and Java sources and reports the number fields nobody marked</description>
+
+    <dependencies>
+        <!-- Only Markers and NameHints are used, and neither touches JavaFX, so the scanner runs without it. -->
+        <dependency>
+            <groupId>com.hamzatech</groupId>
+            <artifactId>input-guard</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <configuration>
+                    <archive>
+                        <manifestEntries>
+                            <!-- No module-info: compiling one would pull in JavaFX through input-guard. -->
+                            <Automatic-Module-Name>com.hamzatech.inputguard.scan</Automatic-Module-Name>
+                        </manifestEntries>
+                    </archive>
+                </configuration>
+            </plugin>
+            <plugin>
+                <!--
+                    A second jar for the command line, with the few library classes the scanner uses inside it:
+                    java -jar input-guard-scanner-<version>-cli.jar <project-dir>
+                    The plain jar stays thin for projects that add the scanner as a test dependency.
+                -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-shade-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>shade</goal>
+                        </goals>
+                        <configuration>
+                            <shadedArtifactAttached>true</shadedArtifactAttached>
+                            <shadedClassifierName>cli</shadedClassifierName>
+                            <createDependencyReducedPom>false</createDependencyReducedPom>
+                            <minimizeJar>true</minimizeJar>
+                            <filters>
+                                <filter>
+                                    <artifact>com.hamzatech:input-guard</artifact>
+                                    <excludes>
+                                        <exclude>module-info.class</exclude>
+                                        <exclude>com/hamzatech/inputguard/*.css</exclude>
+                                        <exclude>META-INF/MANIFEST.MF</exclude>
+                                    </excludes>
+                                </filter>
+                            </filters>
+                            <transformers>
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                                    <mainClass>com.hamzatech.inputguard.scan.ScanMain</mainClass>
+                                </transformer>
+                            </transformers>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>
