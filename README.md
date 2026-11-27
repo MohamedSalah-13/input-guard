@@ -1,21 +1,88 @@
 # Input Guard
 
-مكتبة صغيرة لتطبيقات JavaFX تؤدى وظيفتين:
+Keeps letters out of number and date fields in JavaFX applications, and finds the fields a project forgot to protect.
 
-1. **حارس وقت التشغيل**: يمنع كتابة الحروف فى خانات الأرقام وخانات التاريخ فى كل نوافذ التطبيق، بسطر واحد.
-2. **فاحص للمشروع**: يقرأ ملفات FXML و Java ويخرج قائمة بالخانات الرقمية التى نسيت تعليمها، ويمكنه إصلاح ملفات FXML بنفسه.
+![Java](https://img.shields.io/badge/Java-17%2B-ED8B00?logo=openjdk&logoColor=white)
+![JavaFX](https://img.shields.io/badge/JavaFX-21%2B-2E7DAF)
+![Maven](https://img.shields.io/badge/Build-Maven-C71A36?logo=apachemaven&logoColor=white)
+![JUnit 5](https://img.shields.io/badge/Tests-JUnit_5-25A162?logo=junit5&logoColor=white)
 
-تحتاج Java 17 و JavaFX 21 أو أحدث.
+**English** | [العربية](README.ar.md)
 
-## التركيب
+## About
 
-من داخل مجلد المكتبة، مرة واحدة على كل جهاز:
+Input Guard is a small library for JavaFX desktop applications. It does two jobs:
+
+1. **A runtime guard** that stops letters being typed into number and date fields in every window of the application, with one line of code.
+2. **A project scanner** that reads a project's FXML and Java files, lists the number fields nobody marked, and can fix the FXML files itself.
+
+It is meant for data-entry screens (quantities, prices, amounts, dates) where a stray letter would otherwise surface later as a parse error or a wrong value. It understands Arabic digits and separators.
+
+## Features
+
+- One call, `InputGuard.install()`, guards every window of the application, including windows and fields created later.
+- Number fields are marked with a style class: whole numbers, decimals with a fixed number of decimal places, negative numbers, and a limit on the number of digits.
+- Every `DatePicker` is guarded with no marker, and flashes red when the user leaves an impossible date in it.
+- Arabic-Indic digits and the Arabic decimal separator are converted, and a pasted `1,250.50` is cleaned to `1250.50`.
+- Editable table cells are guarded through ready-made cell factories, or a marker on the column.
+- `Inputs` reads numbers and dates out of fields without the usual traps: an empty field never throws.
+- The project scanner runs from the command line or as a unit test, so the build fails when a new number field has no marker.
+- No dependencies besides JavaFX, which each application provides.
+
+## What's New
+
+### 1.1.1
+
+**New**
+
+- `max-digits-N` limits the digits before the decimal point, for example `styleClass="integer, max-digits-4"` for a year, or `InputGuard.maxDigits(field, 4)` in code.
+
+**Improvements**
+
+- Every number field stops at 18 digits before the decimal point by default, so its value always fits in a `long`. Table cells from `GuardedCells.integer()` stop at 9 digits, so the value always fits an `Integer`.
+- Deleting the decimal point is refused when it would join more digits than the field allows.
+
+**Fixes**
+
+- Text the program puts into a field with `setText` is no longer refused or altered when the cursor is in that field.
+- A long number typed into an `Integer` table column no longer fails silently when the edit is saved.
+- Reading a whole number too large for a `long` now fails with "number too large" instead of "not a whole number".
+
+**Before upgrading:** if a number field really needs more than 18 digits, add `max-digits-N` with a larger N (up to 99).
+
+### 1.0.1
+
+**Fixes**
+
+- On JavaFX 23, an impossible date typed into a date picker is flagged again instead of being silently replaced by the last valid date.
+
+Older changes are in [CHANGELOG.md](CHANGELOG.md).
+
+## Tech Stack
+
+- **Java 17** or later.
+- **JavaFX 21** or later, as a `provided` dependency: each application brings its own JavaFX. The test suite passes on JavaFX 21.0.1, 23.0.2, 25.0.5 and 27.0.1.
+- **Maven** to build and install.
+- **JUnit 5.11** for the tests.
+
+## Getting Started
+
+### Requirements
+
+- Java 17 or later and JavaFX 21 or later.
+- Maven, to build and install the library.
+
+### Installation
+
+From the library folder, once per machine:
 
 ```powershell
 mvn install
 ```
 
-ثم فى `pom.xml` لكل مشروع:
+To install a particular release, check out its tag first, for example `git checkout v1.1.1`.
+
+Then in each project's `pom.xml`:
 
 ```xml
 <dependency>
@@ -25,42 +92,42 @@ mvn install
 </dependency>
 ```
 
-وإذا كان المشروع يستخدم `module-info.java`:
+If the project uses `module-info.java`:
 
 ```java
 requires com.hamzatech.inputguard;
 ```
 
-## الاستخدام
+## Usage
 
-### 1. تشغيل الحارس
+### 1. Start the guard
 
-سطر واحد فى `Application.start()`:
+One line in `Application.start()`:
 
 ```java
 InputGuard.install();
 ```
 
-من هذه اللحظة:
+From then on:
 
-- كل `DatePicker` محمى تلقائياً، بدون أى علامة.
-- كل `TextField` عليه علامة رقمية محمى.
-- كل خلية جدول عمودها عليه علامة رقمية محمية.
+- every `DatePicker` is guarded automatically, with no marker;
+- every `TextField` with a number marker is guarded;
+- every table cell whose column has a number marker is guarded.
 
-### 2. تعليم الخانات الرقمية
+### 2. Mark the number fields
 
-العلامة هى `styleClass` على الخانة:
+The marker is a `styleClass` on the field:
 
-| العلامة | ما تقبله الخانة |
+| Marker | What the field accepts |
 |---|---|
-| `integer` أو `numeric` | أرقام صحيحة فقط |
-| `decimal` | أرقام بفاصلة عشرية |
-| `decimal-2` | فاصلة عشرية بخانتين كحد أقصى (أى رقم بدل 2) |
-| `signed` | تضاف مع ما سبق للسماح بإشارة السالب |
-| `max-digits-6` | تضاف مع ما سبق: ستة أرقام كحد أقصى قبل الفاصلة العشرية (أى رقم من 1 إلى 99 بدل 6). بدونها الحد 18 رقماً |
-| `free-text` | استثناء: الخانة تقبل أى نص والفاحص يتوقف عن السؤال عنها |
+| `integer` or `numeric` | Whole numbers only |
+| `decimal` | Numbers with a decimal point |
+| `decimal-2` | At most two decimal places (any number instead of 2) |
+| `signed` | Added to the above: also allows a minus sign |
+| `max-digits-6` | Added to the above: at most six digits before the decimal point (any number from 1 to 99 instead of 6). Without it the limit is 18 |
+| `free-text` | Opt-out: the field takes any text and the scanner stops asking about it |
 
-فى FXML (الفاصل بين أكثر من علامة هو الفاصلة):
+In FXML (several markers are separated by commas):
 
 ```xml
 <TextField fx:id="qtyField" styleClass="integer"/>
@@ -69,7 +136,7 @@ InputGuard.install();
 <TextField fx:id="yearField" styleClass="integer, max-digits-4"/>
 ```
 
-وفى الكود:
+In code:
 
 ```java
 InputGuard.integer(qtyField);
@@ -79,7 +146,7 @@ InputGuard.maxDigits(InputGuard.integer(yearField), 4);
 InputGuard.freeText(vatNumberField);
 ```
 
-إذا كانت خاناتك تُبنى عبر دالة واحدة، فعلّم داخلها مرة واحدة والفاحص يفهم أن كل خانة خرجت منها معلَّمة:
+If your fields are built by one method, mark them inside it once, and the scanner understands that every field it returns is marked:
 
 ```java
 private static TextField numberField() {
@@ -89,80 +156,80 @@ private static TextField numberField() {
 }
 ```
 
-### 3. خلايا الجداول
+### 3. Table cells
 
 ```java
-qtyColumn.setCellFactory(GuardedCells.integer());           // عمود Integer
-priceColumn.setCellFactory(GuardedCells.decimal(2));        // عمود BigDecimal
-weightColumn.setCellFactory(GuardedCells.decimalAsDouble(3)); // عمود Double
+qtyColumn.setCellFactory(GuardedCells.integer());             // Integer column
+priceColumn.setCellFactory(GuardedCells.decimal(2));          // BigDecimal column
+weightColumn.setCellFactory(GuardedCells.decimalAsDouble(3)); // Double column
 ```
 
-أو أبقِ الـ cell factory الحالى وضع العلامة على العمود نفسه: `<TableColumn styleClass="decimal-2"/>`.
+Or keep your current cell factory and put the marker on the column itself: `<TableColumn styleClass="decimal-2"/>`.
 
-`GuardedCells.integer()` لا يقبل أكثر من 9 أرقام، حتى تتسع القيمة دائماً فى `Integer`. وإذا وضعت العلامة على عمود قيمه `Integer`، أضف معها `max-digits-9`.
+`GuardedCells.integer()` accepts at most 9 digits, so the value always fits an `Integer`. If you put the marker on a column of `Integer` values, add `max-digits-9` with it.
 
-### 4. قراءة القيم
+### 4. Reading values
 
 ```java
-BigDecimal price = Inputs.decimal(priceField);        // الخانة الفارغة = صفر
-BigDecimal discount = Inputs.decimalOrNull(discountField); // الخانة الفارغة = null
+BigDecimal price = Inputs.decimal(priceField);             // empty field = zero
+BigDecimal discount = Inputs.decimalOrNull(discountField); // empty field = null
 int qty = Inputs.integer(qtyField);
-LocalDate date = Inputs.date(datePicker);             // يشمل تاريخاً كُتب ولم يُضغط بعده Enter
+LocalDate date = Inputs.date(datePicker);                  // includes a date typed but not confirmed with Enter
 ```
 
-الخانة الفارغة لا ترمى خطأ أبداً. النص الذى ليس رقماً أصلاً (مثل `12abc`) يرمى `IllegalArgumentException` فيه اسم الخانة، لأن تحويله إلى صفر بصمت يخفى خطأ حقيقياً.
+An empty field never throws. Text that is not a number at all (such as `12abc`) throws an `IllegalArgumentException` naming the field, because quietly turning it into zero would hide a real mistake.
 
-## ماذا يفعل الحارس بالضبط
+## What the Guard Does
 
-- يرفض الحرف غير المسموح لحظة كتابته، ويغطى اللصق أيضاً.
-- يحوّل الأرقام العربية `٠-٩` إلى `0-9`، والفاصلة `,` و `٫` إلى `.` فى الخانات العشرية.
-- عند لصق `1,250.50` يصبح `1250.50`. ولصق نص فيه حروف يُرفض كله.
-- لا يقبل قبل الفاصلة العشرية أكثر من 18 رقماً، أو العدد الذى تحدده `max-digits-N`، فلا يكتب المستخدم رقماً لا يتسع له `long`. الرقم الزائد يُرفض بالوميض كأى حرف مرفوض، وكذلك حذف الفاصلة العشرية إذا كان سيجمع أرقاماً أكثر من الحد.
-- عند مغادرة الخانة يكمل الرقم الناقص: `12.` تصبح `12` و `.5` تصبح `0.5`.
-- عند مغادرة خانة تاريخ فيها تاريخ مستحيل مثل `99/99/9999` تومض الخانة بالأحمر، لأن JavaFX يتجاهل النص بصمت.
-- يومض وميضاً قصيراً عند رفض حرف، حتى لا يظن المستخدم أن لوحة المفاتيح معطلة.
+- Refuses a character that is not allowed as soon as it is typed, and covers pasting too.
+- Converts Arabic digits `٠-٩` to `0-9`, and `,` and `٫` to `.` in decimal fields.
+- Pasting `1,250.50` gives `1250.50`. Pasting text that contains letters is refused as a whole.
+- Accepts at most 18 digits before the decimal point, or the number set by `max-digits-N`, so the user cannot type a number that does not fit in a `long`. An extra digit is refused with the flash like any refused character, and so is deleting the decimal point when that would join more digits than the limit.
+- Completes a half-typed number when the user leaves the field: `12.` becomes `12` and `.5` becomes `0.5`.
+- Flashes a date field red when the user leaves it holding an impossible date such as `99/99/9999`, because JavaFX silently ignores that text.
+- Flashes briefly when it refuses a character, so the user does not think the keyboard is broken.
 
-وما **لا** يفعله، عن قصد:
+What it does **not** do, on purpose:
 
-- لا يفحص النص الذى يضعه البرنامج نفسه بـ `setText`، حتى لو كان المؤشر داخل الخانة لحظتها (مثل شاشة تحمّل سجلاً والمستخدم واقف فى إحدى خاناتها). المقيَّد هو ما يكتبه المستخدم أو يلصقه فقط.
-- لا يلمس خانة لها `TextFormatter` خاص بها.
-- لا يقيّد `DatePicker` صيغته فيها أسماء شهور مثل `15 Mar 2026`.
-- لا يسمح بإشارة السالب إلا مع `signed`.
+- It does not check text the program sets itself with `setText`, even when the cursor is in the field at that moment (such as a screen loading a record while the user stands in one of its fields). Only what the user types or pastes is restricted.
+- It does not touch a field that has its own `TextFormatter`.
+- It does not restrict a `DatePicker` whose format contains month names, such as `15 Mar 2026`.
+- It does not allow a minus sign without `signed`.
 
-للتحكم فى السلوك:
+## Configuration
 
 ```java
 InputGuard.install(new GuardConfig()
-        .feedback(false)      // بدون الوميض الأحمر
-        .guardDates(false)    // لا تلمس خانات التاريخ
-        .devWarnings(true));  // تحذير فى الـ log عن خانة اسمها يوحى برقم وليست معلَّمة
+        .feedback(false)      // no red flash
+        .guardDates(false)    // leave date fields alone
+        .devWarnings(true));  // log a warning for an unmarked field whose name suggests a number
 ```
 
-تحذيرات التطوير تعمل أيضاً بتشغيل التطبيق مع `-Dinputguard.dev=true`.
+Development warnings can also be turned on by running the application with `-Dinputguard.dev=true`.
 
-## الفاحص
+## Project Scanner
 
-### من سطر الأوامر
+### From the command line
 
 ```powershell
 java -jar target\input-guard-1.1.1.jar J:\java\git\my-project
 ```
 
-يحتاج Java 17 أو أحدث. الخيارات:
+Needs Java 17 or later. Options:
 
-| الخيار | وظيفته |
+| Option | What it does |
 |---|---|
-| `--fix` | يضيف `styleClass` الناقص لخانات FXML التى يقرؤها الكود كأرقام |
-| `--strict` | يعتبر الخانات المشتبه بها بالاسم فقط فشلاً أيضاً |
-| `--no-install-check` | لا يشترط وجود `InputGuard.install()` |
+| `--fix` | Adds the missing `styleClass` to the FXML fields the code reads as numbers |
+| `--strict` | Also fails on fields that only look numeric by their name |
+| `--no-install-check` | Does not require a call to `InputGuard.install()` |
 
-رمز الخروج `0` إذا كان المشروع نظيفاً و `1` إذا وُجد شىء.
+Exit code `0` when the project is clean, `1` when something was found, and `2` on a usage error.
 
-بعد `--fix` راجع التعديل بـ `git diff` قبل الـ commit. التعديل يمس خاصية `styleClass` فقط ولا يغيّر أى شىء آخر فى الملف.
+After `--fix`, review the change with `git diff` before committing. The fix touches only the `styleClass` attribute and changes nothing else in the file.
 
-### كاختبار يُفشل البناء
+### As a test that fails the build
 
-أضف هذا الاختبار لكل مشروع، وبعدها لن تمر خانة رقمية جديدة بلا علامة:
+Add this test to each project, and no new number field will get through without a marker:
 
 ```java
 class InputGuardCheckTest {
@@ -173,27 +240,27 @@ class InputGuardCheckTest {
 }
 ```
 
-فى مشروع متعدد الـ modules، إذا كان `InputGuard.install()` فى module آخر:
+In a multi-module project, when `InputGuard.install()` is in another module:
 
 ```java
 ProjectScanner.scan(Path.of("."), new ProjectScanner.Options(false)).assertClean();
 ```
 
-### كيف يعرف أن الخانة رقمية
+### How it knows a field holds a number
 
-من استخدامها فى الكود لا من اسمها:
+From how the code uses the field, not from its name:
 
-- نصها يذهب إلى `Integer.parseInt` أو `new BigDecimal` وأمثالهما، مباشرة أو عبر متغير.
-- نصها يذهب إلى دالة من دوال المشروع نفسه تنتهى بتحويل رقمى، مثل `Ui.parseNumber(...)`. الفاحص يتعرف على هذه الدوال من محتواها ويتتبع استدعاء بعضها لبعض.
-- نوع الناتج يحدد العلامة المقترحة: `int` و `Integer` تعنى `integer`، و `BigDecimal` و `double` تعنى `decimal`.
+- its text goes to `Integer.parseInt`, `new BigDecimal` and the like, directly or through a variable;
+- its text goes to one of the project's own methods that ends in a number conversion, such as `Ui.parseNumber(...)`. The scanner recognises these methods by what their body does, and follows calls from one to another;
+- the result type decides the suggested marker: `int` and `Integer` mean `integer`, `BigDecimal` and `double` mean `decimal`.
 
-الخانات التى يوحى اسمها فقط برقم (مثل `totalAmountField`) تظهر فى قائمة ثانية للمراجعة ولا تُفشل البناء إلا مع `--strict`.
+Fields whose name alone suggests a number (such as `totalAmountField`) appear in a second list for review, and fail the build only with `--strict`.
 
-### حدود الفاحص
+### Scanner limits
 
-الفاحص يقرأ النص ولا يترجم الكود، لذلك:
+The scanner reads the source text and does not compile it, so:
 
-- قد يفوته ما يُقرأ بطريقة لا يعرفها: ربط `bindBidirectional` بمحوّل، أو قيمة تُحفظ من خلية جدول، أو محرر `ComboBox`.
-- الإصلاح التلقائى لملفات FXML فقط. الخانات المبنية بالكود يذكر مكانها والسطر المطلوب وتُعدَّل باليد.
-- لا يعرف هل الخانة تحتاج قيماً سالبة. أضف `signed` بنفسك حيث يلزم.
-- عند إنذار خاطئ ضع `free-text` على الخانة.
+- it can miss a field read in a way it does not know: `bindBidirectional` with a converter, a value saved from a table cell, or a `ComboBox` editor;
+- it fixes FXML files only. For fields built in code it reports the place and the line to add, and you edit them by hand;
+- it does not know whether a field needs negative values. Add `signed` yourself where needed;
+- after a false alarm, put `free-text` on the field.
