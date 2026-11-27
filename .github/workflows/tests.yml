@@ -50,5 +50,6 @@ jobs:
         uses: actions/upload-artifact@v5
         with:
           name: surefire-reports-jdk${{ matrix.java }}-javafx${{ matrix.javafx }}
-          path: target/surefire-reports/
+          # Matches the single-module layout and the input-guard / input-guard-scanner modules alike.
+          path: '**/target/surefire-reports/'
           retention-days: 14
