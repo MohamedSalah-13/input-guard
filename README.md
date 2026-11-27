@@ -239,7 +239,7 @@ Needs Java 17 or later. Options:
 | `--strict` | Also fails on fields that only look numeric by their name |
 | `--no-install-check` | Does not require a call to `InputGuard.install()` |
 
-Exit code `0` when the project is clean, `1` when something was found, and `2` on a usage error.
+Exit code `0` when the project is clean, `1` when something was found, and `2` when the scan could not run: a usage error, or a project folder that does not exist or cannot be read. Every folder is checked before any is scanned, so `--fix` never changes one project and then stops on the next.
 
 After `--fix`, review the change with `git diff` before committing. The fix touches only the `styleClass` attribute and changes nothing else in the file.
 
