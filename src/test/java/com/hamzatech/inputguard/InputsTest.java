@@ -2,7 +2,9 @@ package com.hamzatech.inputguard;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -73,6 +75,54 @@ class InputsTest {
             field.setId("txtPrice");
             IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> Inputs.decimal(field));
             assertTrue(e.getMessage().contains("txtPrice"), e.getMessage());
+        });
+    }
+
+    @Test
+    void parsingTextGivesTheReasonAndTheTextButNoField() {
+        InputException e = assertThrows(InputException.class, () -> Inputs.parseDecimalOrNull("12abc"));
+        assertEquals(InputException.Reason.NOT_A_NUMBER, e.reason());
+        assertEquals("12abc", e.text());
+        assertNull(e.field());
+
+        e = assertThrows(InputException.class, () -> Inputs.parseLongOrNull("١٢٫٥"));
+        assertEquals(InputException.Reason.NOT_A_WHOLE_NUMBER, e.reason());
+        assertEquals("١٢٫٥", e.text(), "the text as the user wrote it, not cleaned");
+
+        e = assertThrows(InputException.class, () -> Inputs.parseLongOrNull("9".repeat(25)));
+        assertEquals(InputException.Reason.TOO_LARGE, e.reason());
+    }
+
+    @Test
+    void readingAFieldGivesTheFieldSoTheAppCanSayWhyAndFocusIt() {
+        Fx.run(() -> {
+            TextField price = new TextField("abc");
+            price.setId("txtPrice");
+            InputException e = assertThrows(InputException.class, () -> Inputs.decimal(price));
+            assertSame(price, e.field());
+            assertEquals(InputException.Reason.NOT_A_NUMBER, e.reason());
+            assertEquals("abc", e.text());
+            assertEquals("field 'txtPrice': not a number: \"abc\"", e.getMessage(), "the message is unchanged");
+            assertInstanceOf(IllegalArgumentException.class, e, "code catching the old type keeps working");
+
+            TextField qty = new TextField("12.5");
+            e = assertThrows(InputException.class, () -> Inputs.integer(qty));
+            assertSame(qty, e.field());
+            assertEquals(InputException.Reason.NOT_A_WHOLE_NUMBER, e.reason());
+            assertEquals("text field: not a whole number: \"12.5\"", e.getMessage());
+
+            // Fits a long but not an int: the int check has its own path.
+            qty.setText("99999999999");
+            e = assertThrows(InputException.class, () -> Inputs.integerOrNull(qty));
+            assertSame(qty, e.field());
+            assertEquals(InputException.Reason.TOO_LARGE, e.reason());
+            assertEquals("99999999999", e.text());
+            assertEquals(99_999_999_999L, Inputs.longValue(qty));
+
+            qty.setText("9".repeat(25));
+            e = assertThrows(InputException.class, () -> Inputs.longOrNull(qty));
+            assertSame(qty, e.field());
+            assertEquals(InputException.Reason.TOO_LARGE, e.reason());
         });
     }
 

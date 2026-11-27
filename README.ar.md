@@ -231,7 +231,26 @@ LocalDate date = Inputs.date(datePicker);                  // يشمل تاري�
 
 </div>
 
-الخانة الفارغة لا ترمى خطأ أبداً. النص الذى ليس رقماً أصلاً (مثل `12abc`) يرمى `IllegalArgumentException` فيه اسم الخانة، لأن تحويله إلى صفر بصمت يخفى خطأ حقيقياً.
+الخانة الفارغة لا ترمى خطأ أبداً. النص الذى ليس رقماً أصلاً (مثل `12abc`) يرمى `InputException` فيه اسم الخانة، لأن تحويله إلى صفر بصمت يخفى خطأ حقيقياً. ويحمل الخانة نفسها والسبب والنص، فتعرض الشاشة رسالتها بالعربية وتعيد المؤشر إلى الخانة:
+
+<div dir="ltr">
+
+```java
+try {
+    invoice.setQuantity(Inputs.integer(qtyField));
+} catch (InputException e) {
+    showError(switch (e.reason()) {
+        case NOT_A_NUMBER -> "اكتب رقمًا";
+        case NOT_A_WHOLE_NUMBER -> "اكتب رقمًا صحيحًا بلا كسور";
+        case TOO_LARGE -> "الرقم أكبر من المسموح";
+    });
+    e.field().requestFocus();
+}
+```
+
+</div>
+
+‏`InputException` يرث `IllegalArgumentException`، فالكود الذى يلتقط هذا الأخير يظل يعمل.
 
 ## ماذا يفعل الحارس بالضبط
 
