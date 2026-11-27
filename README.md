@@ -103,7 +103,36 @@ The images show an example form rendered with the library itself; the data in it
 
 ### Installation
 
-From the library folder, once per machine. This installs both artifacts, the guard and the scanner:
+There are two ways to get the two artifacts, the guard and the scanner.
+
+**From GitHub Packages**, with nothing to build. GitHub Packages asks every Maven client to sign in, even just to read. Once per machine, create a personal access token (classic) with only the `read:packages` scope, and put it in `~/.m2/settings.xml`:
+
+```xml
+<settings>
+    <servers>
+        <server>
+            <id>github</id>
+            <username>YOUR_GITHUB_USERNAME</username>
+            <password>YOUR_TOKEN</password>
+        </server>
+    </servers>
+</settings>
+```
+
+Then add the repository to each project's `pom.xml`. The `<id>` must match the server above:
+
+```xml
+<repositories>
+    <repository>
+        <id>github</id>
+        <url>https://maven.pkg.github.com/MohamedSalah-13/input-guard</url>
+    </repository>
+</repositories>
+```
+
+The repository is private, so the token's account needs access to it.
+
+**From the source**, once per machine, from the library folder. This installs both artifacts into the local Maven repository:
 
 ```powershell
 mvn install
@@ -111,7 +140,7 @@ mvn install
 
 To install a particular release, check out its tag first, for example `git checkout v2.0.0`.
 
-Then in each project's `pom.xml`. The guard ships with the application; the scanner is only for its tests:
+Either way, then in each project's `pom.xml`. The guard ships with the application; the scanner is only for its tests:
 
 ```xml
 <dependency>
@@ -321,6 +350,18 @@ The scanner reads the source text and does not compile it, so:
 - it fixes FXML files only. For fields built in code it reports the place and the line to add, and you edit them by hand;
 - it does not know whether a field needs negative values. Add `signed` yourself where needed;
 - after a false alarm, put `free-text` on the field.
+
+## Publishing a Release
+
+Publishing a GitHub Release for a tag runs the [Publish workflow](.github/workflows/publish.yml), which deploys the parent pom, `input-guard` and `input-guard-scanner` (with its `-cli` jar) to GitHub Packages. It first checks that the poms carry the tag's version, and stops if they do not. To publish a tag that already exists, run the workflow by hand from the Actions tab and give it the tag.
+
+To publish from a machine instead, add a `<server>` with the id `github` to `~/.m2/settings.xml` as above, with a token that has the `write:packages` scope, check out the tag, and run the command below. It names the repository itself, so it also works for tags made before the poms named it, such as `v2.0.0`:
+
+```powershell
+mvn deploy "-DaltDeploymentRepository=github::https://maven.pkg.github.com/MohamedSalah-13/input-guard"
+```
+
+GitHub Packages publishes a version only once: deploying the same version again is refused.
 
 ## License
 

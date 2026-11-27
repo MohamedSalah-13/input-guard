@@ -1,0 +1,61 @@
+name: Publish
+
+# Publishes the parent pom, input-guard and input-guard-scanner (with its -cli jar) to GitHub Packages.
+# It runs when a GitHub Release is published, or by hand for a tag that already exists (such as v2.0.0).
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag to publish, for example v2.0.0
+        required: true
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: publish-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish ${{ github.event.release.tag_name || inputs.tag }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: refs/tags/${{ env.TAG }}
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: maven
+          # Writes a settings.xml with a <server id="github"> that reads GITHUB_ACTOR and GITHUB_TOKEN.
+          server-id: github
+
+      - name: Check that the poms carry the tag's version
+        run: |
+          version=$(mvn --batch-mode --quiet --non-recursive help:evaluate -Dexpression=project.version -DforceStdout)
+          echo "pom version: $version, tag: $TAG"
+          if [ "v$version" != "$TAG" ]; then
+            echo "::error::The poms say $version but the tag is $TAG. Bump the version before tagging."
+            exit 1
+          fi
+
+      # The tests ran before tagging (the release steps run them) and in the Tests workflow, on Windows
+      # where the JavaFX windows they open have a desktop. They are skipped here, on Linux.
+      # The repository is named here rather than taken from the poms, so tags made before the poms
+      # had <distributionManagement> (such as v2.0.0) can be published too.
+      - name: Deploy to GitHub Packages
+        run: >-
+          mvn --batch-mode --no-transfer-progress deploy -DskipTests
+          -DaltDeploymentRepository=github::https://maven.pkg.github.com/${{ github.repository }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

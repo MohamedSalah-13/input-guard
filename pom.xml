@@ -10,6 +10,24 @@
     <packaging>pom</packaging>
     <name>Input Guard (parent)</name>
     <description>Keeps letters out of numeric and date fields in JavaFX applications, and reports the fields a project forgot to protect</description>
+    <url>https://github.com/MohamedSalah-13/input-guard</url>
+
+    <scm>
+        <url>https://github.com/MohamedSalah-13/input-guard</url>
+        <connection>scm:git:https://github.com/MohamedSalah-13/input-guard.git</connection>
+    </scm>
+
+    <!--
+        mvn deploy publishes the parent pom and both modules to GitHub Packages. The server id "github"
+        must match a <server> in ~/.m2/settings.xml (or the one actions/setup-java writes in CI).
+    -->
+    <distributionManagement>
+        <repository>
+            <id>github</id>
+            <name>GitHub Packages</name>
+            <url>https://maven.pkg.github.com/MohamedSalah-13/input-guard</url>
+        </repository>
+    </distributionManagement>
 
     <modules>
         <!-- The runtime guard that ships with each application. -->
@@ -72,6 +90,16 @@
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-shade-plugin</artifactId>
                     <version>3.6.0</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-install-plugin</artifactId>
+                    <version>3.1.3</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-deploy-plugin</artifactId>
+                    <version>3.1.3</version>
                 </plugin>
             </plugins>
         </pluginManagement>

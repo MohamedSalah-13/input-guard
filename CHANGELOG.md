@@ -3,6 +3,16 @@
 All notable changes to input-guard are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+
+- Releases are published to GitHub Packages, so a project can depend on input-guard without building
+  it first: add the repository and a token with `read:packages` (see Installation in the README).
+  Publishing a GitHub Release runs a workflow that checks the poms carry the tag's version and
+  deploys the parent pom, `input-guard` and `input-guard-scanner` with its `-cli` jar. It can also
+  be run by hand for a tag that already exists. `mvn install` from the source still works.
+
 ## [2.0.0] - 2026-11-27
 
 Everything that changed since 1.1.1. The major version goes up because the scanner moved to its own

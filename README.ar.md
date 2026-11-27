@@ -105,7 +105,44 @@
 
 ### التركيب
 
-من داخل مجلد المكتبة، مرة واحدة على كل جهاز. هذا يثبّت الاثنين، الحارس والفاحص:
+هناك طريقتان للحصول على الـ artifact-ين، الحارس والفاحص.
+
+**من GitHub Packages**، دون بناء أى شىء. GitHub Packages يطلب تسجيل الدخول من كل عميل Maven حتى للقراءة فقط. مرة واحدة على كل جهاز، أنشئ personal access token (classic) بصلاحية `read:packages` وحدها، وضعه فى `~/.m2/settings.xml`:
+
+<div dir="ltr">
+
+```xml
+<settings>
+    <servers>
+        <server>
+            <id>github</id>
+            <username>YOUR_GITHUB_USERNAME</username>
+            <password>YOUR_TOKEN</password>
+        </server>
+    </servers>
+</settings>
+```
+
+</div>
+
+ثم أضف المستودع إلى `pom.xml` لكل مشروع. قيمة `<id>` يجب أن تطابق الـ server أعلاه:
+
+<div dir="ltr">
+
+```xml
+<repositories>
+    <repository>
+        <id>github</id>
+        <url>https://maven.pkg.github.com/MohamedSalah-13/input-guard</url>
+    </repository>
+</repositories>
+```
+
+</div>
+
+المستودع خاص، فلا بد أن يكون لحساب الـ token صلاحية الوصول إليه.
+
+**من المصدر**، مرة واحدة على كل جهاز، من داخل مجلد المكتبة. هذا يثبّت الاثنين فى مستودع Maven المحلى:
 
 <div dir="ltr">
 
@@ -117,7 +154,7 @@ mvn install
 
 لتثبيت إصدار بعينه، انتقل إلى الـ tag الخاص به أولاً، مثل `git checkout v2.0.0`.
 
-ثم فى `pom.xml` لكل مشروع. الحارس يُشحن مع التطبيق، والفاحص لاختباراته فقط:
+وبأى الطريقتين، بعدها فى `pom.xml` لكل مشروع. الحارس يُشحن مع التطبيق، والفاحص لاختباراته فقط:
 
 <div dir="ltr">
 
@@ -379,6 +416,22 @@ ProjectScanner.scan(Path.of("."), new ProjectScanner.Options(false)).assertClean
 - الإصلاح التلقائى لملفات FXML فقط. الخانات المبنية بالكود يذكر مكانها والسطر المطلوب وتُعدَّل باليد.
 - لا يعرف هل الخانة تحتاج قيماً سالبة. أضف `signed` بنفسك حيث يلزم.
 - عند إنذار خاطئ ضع `free-text` على الخانة.
+
+## نشر إصدار
+
+نشر GitHub Release لأى tag يشغّل [الـ workflow الخاص بالنشر](.github/workflows/publish.yml)، فيرفع الـ parent pom و `input-guard` و `input-guard-scanner` (مع ملف `-cli`) إلى GitHub Packages. يتأكد أولاً أن رقم الإصدار فى الـ poms يطابق الـ tag، ويتوقف إن لم يطابقه. ولنشر tag موجود من قبل، شغّل الـ workflow يدوياً من تبويب Actions وأعطه اسم الـ tag.
+
+وللنشر من جهازك بدلاً من ذلك، أضف `<server>` بالـ id ‏`github` إلى `~/.m2/settings.xml` كما فى الأعلى، لكن بـ token له صلاحية `write:packages`، ثم انتقل إلى الـ tag وشغّل الأمر أدناه. هو يحدد المستودع بنفسه، فيعمل أيضاً مع الـ tags الأقدم من إضافته إلى الـ poms، مثل `v2.0.0`:
+
+<div dir="ltr">
+
+```powershell
+mvn deploy "-DaltDeploymentRepository=github::https://maven.pkg.github.com/MohamedSalah-13/input-guard"
+```
+
+</div>
+
+‏GitHub Packages ينشر كل إصدار مرة واحدة فقط، ويرفض نشر نفس الرقم مرة ثانية.
 
 ## الترخيص
 
