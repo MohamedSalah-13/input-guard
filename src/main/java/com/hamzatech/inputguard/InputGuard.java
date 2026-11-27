@@ -374,7 +374,14 @@ public final class InputGuard {
                     }
                 }
             }
-            state.typed = change.getControlNewText();
+            // Only text that arrives while the picker has the focus is the user's. When the picker loses
+            // the focus over a text it cannot read, JavaFX 23 puts the last good date back in the editor
+            // (JavaFX 21 left the text alone) before the focus listener below checks what was typed; the
+            // editor still looks focused then, but the picker no longer is. Recording that date would hide
+            // the slip.
+            if (picker.isFocused()) {
+                state.typed = change.getControlNewText();
+            }
             return change;
         };
     }

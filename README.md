@@ -21,7 +21,7 @@ mvn install
 <dependency>
     <groupId>com.hamzatech</groupId>
     <artifactId>input-guard</artifactId>
-    <version>1.0.0</version>
+    <version>1.0.1</version>
 </dependency>
 ```
 
@@ -139,7 +139,7 @@ InputGuard.install(new GuardConfig()
 ### من سطر الأوامر
 
 ```powershell
-java -jar target\input-guard-1.0.0.jar J:\java\git\my-project
+java -jar target\input-guard-1.0.1.jar J:\java\git\my-project
 ```
 
 يحتاج Java 17 أو أحدث. الخيارات:

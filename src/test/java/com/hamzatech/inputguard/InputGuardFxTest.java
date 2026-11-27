@@ -407,18 +407,48 @@ class InputGuardFxTest {
             InputGuard.editing = control -> true;
             picker.focus(true);
             picker.getEditor().setText("99/99/9999");
-            // JavaFX's own commit on focus loss throws for a text it cannot parse and reports it to
-            // the thread's handler; keep that expected noise out of the build log.
-            Thread fxThread = Thread.currentThread();
-            Thread.UncaughtExceptionHandler handler = fxThread.getUncaughtExceptionHandler();
-            fxThread.setUncaughtExceptionHandler((thread, error) -> { });
-            try {
-                picker.focus(false);
-            } finally {
-                fxThread.setUncaughtExceptionHandler(handler);
-            }
+            quietly(() -> picker.focus(false));
             assertTrue(picker.getPseudoClassStates().contains(Feedback.INVALID));
         });
+    }
+
+    /**
+     * The case of a form: the picker already shows a date, and its skin ties the editor's focus to the
+     * picker's. On leaving, JavaFX writes that date back into the editor before the guard looks, and
+     * that must not be taken for what the user typed.
+     */
+    @Test
+    void impossibleDateIsFlaggedWhenThePickerHadADate() {
+        Fx.run(() -> {
+            LocalDate lastGood = LocalDate.of(2026, 3, 15);
+            Picker picker = new Picker();
+            picker.setConverter(converter("dd/MM/yyyy"));
+            picker.setValue(lastGood);
+            new Scene(new VBox(picker)).getRoot().applyCss();
+            InputGuard.apply(picker);
+
+            picker.focus(true);
+            assertTrue(picker.getEditor().isFocused(), "the skin gives the editor the picker's focus");
+            picker.getEditor().setText("45/13/2026");
+            quietly(() -> picker.focus(false));
+            assertTrue(picker.getPseudoClassStates().contains(Feedback.INVALID));
+            assertEquals(lastGood, picker.getValue());
+        });
+    }
+
+    /**
+     * Runs a focus change whose commit fails to parse the text. JavaFX 21 reports that failure to the
+     * thread's handler; keep that expected noise out of the build log.
+     */
+    private static void quietly(Runnable action) {
+        Thread fxThread = Thread.currentThread();
+        Thread.UncaughtExceptionHandler handler = fxThread.getUncaughtExceptionHandler();
+        fxThread.setUncaughtExceptionHandler((thread, error) -> { });
+        try {
+            action.run();
+        } finally {
+            fxThread.setUncaughtExceptionHandler(handler);
+        }
     }
 
     @Test
