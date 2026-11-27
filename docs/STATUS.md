@@ -1,14 +1,14 @@
 # Project Status
 
 - **Last reviewed:** 2026-11-27
-- **Commit:** 8b98ed3 (main)
+- **Commit:** 080f729 (main)
 - **Summary:** 19 done · 2 in progress · 0 remaining
 
 Sources: `README.md`, `CHANGELOG.md`, `docs/REVIEW.md` (the review of 1.0.1, whose weaknesses and
 recommendations serve as the plan), git history and the code. No GitHub issues or open pull requests,
-no `TODO`/`FIXME` markers, no disabled tests. `mvn verify` on `main` at 8b98ed3: 97 tests pass on
+no `TODO`/`FIXME` markers, no disabled tests. `mvn verify` on `main` at 080f729: 97 tests pass on
 JDK 21 / JavaFX 21.0.1; the same suite passed on JDK 25 with JavaFX 23.0.2, 25.0.5 and 27.0.1 on the
-branches before merging.
+branches before merging. Releases: `v1.1.1` and `v2.0.0` (Latest), each with a GitHub Release.
 
 Since the 2.0 work the code lives in two modules. Paths below use `guard/` for
 `input-guard/src/main/java/com/hamzatech/inputguard/` and `scanner/` for
@@ -36,8 +36,8 @@ Since the 2.0 work the code lives in two modules. Paths below use `guard/` for
 - [x] Test gaps closed (review 🟡): `ScanMain` (PR #9), `Inputs.date` and every `GuardConfig` switch (PR #12), `GuardedCells.decimalAsDouble` (PR #13) — `input-guard-scanner/src/test/.../ScanMainTest.java`, `input-guard/src/test/.../GuardConfigTest.java`, `InputsTest.java`, `InputGuardFxTest.java`
 
 ## In progress
-- [ ] CI on JavaFX 21.0.1, 23.0.2, 25.0.5, 27.0.1 (JDK 25) and JavaFX 21.0.1 on JDK 17, Windows runners — workflow merged to `main` (PR #6), but no job has run yet: GitHub refuses to start them until the account's Actions minutes reset on 2026-12-01. Re-run the latest `main` run then — `.github/workflows/tests.yml` — source: REVIEW.md recommendation 2
-- [ ] Distribution through GitHub Packages — the poms deploy there and a Publish workflow runs on each GitHub Release or by hand for a tag; a test deploy to a local repository and a consuming project built against it worked. Still missing: the first real publish. The Publish workflow cannot run before the Actions minutes reset on 2026-12-01 (then run it by hand for `v2.0.0`), or the maintainer can run `mvn deploy` with a `write:packages` token — `pom.xml` (`distributionManagement`), `.github/workflows/publish.yml`, `README.md` (Installation, Publishing a Release) — source: REVIEW.md 🟠
+- [ ] CI on JavaFX 21.0.1, 23.0.2, 25.0.5, 27.0.1 (JDK 25) and JavaFX 21.0.1 on JDK 17, Windows runners — workflow merged to `main` (PR #6), but no job has run yet: every run so far, the latest on `main` at 080f729 included, was refused until the account's Actions minutes reset on 2026-12-01. Re-run the latest `main` run then — `.github/workflows/tests.yml` — source: REVIEW.md recommendation 2
+- [ ] Distribution through GitHub Packages — merged in PR #15: the poms deploy there, and a Publish workflow runs on each GitHub Release or by hand for a tag. The deploy names the repository on the command line, so the `v2.0.0` tag, which predates it, can be published too. A deploy of `v2.0.0` to a local repository, and a consuming project built against such a deploy, both worked. The Publish workflow has never run, and whether anything is on GitHub Packages could not be checked from here (the `gh` token lacks `read:packages`). Still missing: the first real publish. The Publish workflow cannot run before the Actions minutes reset on 2026-12-01 (then run it by hand for `v2.0.0`), or the maintainer can run `mvn deploy` with a `write:packages` token — `pom.xml` (`distributionManagement`), `.github/workflows/publish.yml`, `README.md` (Installation, Publishing a Release) — source: REVIEW.md 🟠
 
 ## Remaining
 - Nothing from the declared plan. New work would come from the open questions below.
@@ -52,3 +52,4 @@ Since the 2.0 work the code lives in two modules. Paths below use `guard/` for
 - 2026-11-27 (8b98ed3): PRs #6–#13 merged. Done since the last review: marker vs read check, base-controller tracking, CLI exit code, `InputException`, scanner split into its own module (2.0.0), and every listed test gap. CI is merged but blocked by Actions billing until 2026-12-01. New: the 2.0.0 release is pending.
 - 2026-11-27 (release): 2.0.0 released and tagged `v2.0.0`; nothing remains from the declared plan.
 - 2026-11-27 (feat/github-packages): distribution moved to GitHub Packages; waiting on the first publish.
+- 2026-11-27 (080f729): PR #15 merged; publishing can now handle the `v2.0.0` tag. Counts unchanged: CI and the first package publish both wait on the Actions minutes reset on 2026-12-01, or a manual `mvn deploy`.
