@@ -268,7 +268,8 @@ From how the code uses the field, not from its name:
 
 - its text goes to `Integer.parseInt`, `new BigDecimal` and the like, directly or through a variable;
 - its text goes to one of the project's own methods that ends in a number conversion, such as `Ui.parseNumber(...)`. The scanner recognises these methods by what their body does, and follows calls from one to another;
-- the result type decides the suggested marker: `int` and `Integer` mean `integer`, `BigDecimal` and `double` mean `decimal`.
+- the result type decides the suggested marker: `int` and `Integer` mean `integer`, `BigDecimal` and `double` mean `decimal`;
+- the field may be declared and read in a base class the controller extends, such as a `BaseController` shared by several screens. The scanner follows `extends` through the project's own classes.
 
 Fields whose name alone suggests a number (such as `totalAmountField`) appear in a second list for review, and fail the build only with `--strict`.
 

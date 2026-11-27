@@ -323,6 +323,7 @@ ProjectScanner.scan(Path.of("."), new ProjectScanner.Options(false)).assertClean
 - نصها يذهب إلى `Integer.parseInt` أو `new BigDecimal` وأمثالهما، مباشرة أو عبر متغير.
 - نصها يذهب إلى دالة من دوال المشروع نفسه تنتهى بتحويل رقمى، مثل `Ui.parseNumber(...)`. الفاحص يتعرف على هذه الدوال من محتواها ويتتبع استدعاء بعضها لبعض.
 - نوع الناتج يحدد العلامة المقترحة: `int` و `Integer` تعنى `integer`، و `BigDecimal` و `double` تعنى `decimal`.
+- قد تكون الخانة معرَّفة ومقروءة فى كلاس أب يرثه الـ controller، مثل `BaseController` مشترك بين عدة شاشات. الفاحص يتتبع `extends` عبر كلاسات المشروع نفسه.
 
 الخانات التى يوحى اسمها فقط برقم (مثل `totalAmountField`) تظهر فى قائمة ثانية للمراجعة ولا تُفشل البناء إلا مع `--strict`.
 

@@ -100,7 +100,9 @@ public final class ProjectScanner {
     private static final Pattern MARKER_LITERAL =
             Pattern.compile("\"(?:numeric|integer|decimal(?:-\\d{1,2})?|free-text)\"");
     private static final Pattern INSTALL = Pattern.compile("\\bInputGuard\\s*\\.\\s*(?:install|watch)\\s*\\(");
-    private static final Pattern NEW_DATE_PICKER = Pattern.compile("\\bnew\\s+\\w*DatePicker\\s*[(<]");
+    private static final Pattern CLASS_DECL = Pattern.compile("\\bclass\\s+(\\w+)");
+    private static final Pattern EXTENDS = Pattern.compile("\\s*extends\\s+([\\w.]+)");
+    private static final Pattern NEW_DATE_PICKER =Pattern.compile("\\bnew\\s+\\w*DatePicker\\s*[(<]");
     private static final Pattern METHOD_DECL = Pattern.compile(
             "([\\w.]+(?:<[^(){};]*>)?(?:\\[\\])*)\\s+(\\w+)\\s*\\(([^(){};]*)\\)"
                     + "\\s*(?:throws\\s+[\\w.,\\s]+?)?\\s*\\{");
@@ -237,10 +239,32 @@ public final class ProjectScanner {
         }
         List<JavaFile> controllers = fxml.controller == null ? null : byClassName.get(fxml.controller);
         if (controllers != null) {
-            return controllers;
+            return withAncestors(controllers, byClassName);
         }
         // No fx:controller (set in code): fall back to every class that declares a field of that name.
         return java.stream().filter(j -> j.textFields.contains(field.id)).toList();
+    }
+
+    /**
+     * The controllers followed by the project's classes they extend, nearest first: a base controller
+     * often declares and reads the fields of every screen built on it. Classes outside the project are
+     * not followed, and a cycle of {@code extends} stops at the first class seen twice.
+     */
+    private static List<JavaFile> withAncestors(List<JavaFile> controllers, Map<String, List<JavaFile>> byClassName) {
+        List<JavaFile> all = new ArrayList<>(controllers);
+        Set<JavaFile> seen = new HashSet<>(controllers);
+        for (int i = 0; i < all.size(); i++) {
+            String parent = all.get(i).superclass;
+            if (parent == null) {
+                continue;
+            }
+            for (JavaFile ancestor : byClassName.getOrDefault(parent, List.of())) {
+                if (seen.add(ancestor)) {
+                    all.add(ancestor);
+                }
+            }
+        }
+        return all;
     }
 
     /**
@@ -616,6 +640,8 @@ public final class ProjectScanner {
     private static final class JavaFile {
         final Path file;
         final String className;
+        /** Simple name of the class this file's class extends, or null. */
+        String superclass;
         /** Names declared as text fields: fields and local variables, not method parameters. */
         final Set<String> textFields = new HashSet<>();
         /** Field name to the place its text is parsed as a number. */
@@ -750,10 +776,43 @@ public final class ProjectScanner {
             }
         }
 
+        result.superclass = superclass(text, result.className);
         result.installs = INSTALL.matcher(text).find();
         result.datePickers = count(NEW_DATE_PICKER, text);
         result.newTextFields = count(NEW_TEXT_FIELD, text);
         return result;
+    }
+
+    /**
+     * The simple name of the class that {@code className} extends, skipping its own type parameters:
+     * {@code class Box<T extends Number> extends Base<T>} gives {@code Base}.
+     */
+    static String superclass(String text, String className) {
+        Matcher declaration = CLASS_DECL.matcher(text);
+        while (declaration.find()) {
+            if (!declaration.group(1).equals(className)) {
+                continue;
+            }
+            int i = declaration.end();
+            while (i < text.length() && Character.isWhitespace(text.charAt(i))) {
+                i++;
+            }
+            if (i < text.length() && text.charAt(i) == '<') {
+                int depth = 0;
+                for (; i < text.length(); i++) {
+                    char c = text.charAt(i);
+                    if (c == '<') {
+                        depth++;
+                    } else if (c == '>' && --depth == 0) {
+                        i++;
+                        break;
+                    }
+                }
+            }
+            Matcher parent = EXTENDS.matcher(text).region(i, text.length());
+            return parent.lookingAt() ? simpleName(parent.group(1)) : null;
+        }
+        return null;
     }
 
     /**

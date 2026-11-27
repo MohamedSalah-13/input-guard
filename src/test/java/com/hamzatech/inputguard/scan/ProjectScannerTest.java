@@ -313,6 +313,89 @@ class ProjectScannerTest {
         assertEquals(List.of("txtPrice", "txtWeight", "txtPaid"), ids(report, Kind.NUMERIC_UNMARKED));
     }
 
+    /** An FXML whose controller declares and reads nothing itself: it all lives in its base classes. */
+    private Path writeInheritedController(String qtyStyle) throws IOException {
+        Path screen = fxml.resolveSibling("stock.fxml");
+        Files.writeString(screen, """
+                <VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="demo.StockController">
+                    <TextField fx:id="txtStockQty"%s/>
+                </VBox>
+                """.formatted(qtyStyle));
+        Files.writeString(controller.resolveSibling("StockController.java"), """
+                package demo;
+                public class StockController extends FormController<Stock> {
+                    void title() { }
+                }
+                """);
+        Files.writeString(controller.resolveSibling("FormController.java"), """
+                package demo;
+                public abstract class FormController<T>
+                        extends BaseController {
+                }
+                """);
+        Files.writeString(controller.resolveSibling("BaseController.java"), """
+                package demo;
+                import javafx.fxml.FXML;
+                import javafx.scene.control.TextField;
+                public abstract class BaseController {
+                    @FXML protected TextField txtStockQty;
+                    void save() {
+                        int qty = Integer.parseInt(txtStockQty.getText());
+                    }
+                }
+                """);
+        return screen;
+    }
+
+    @Test
+    void aFieldDeclaredAndReadInABaseControllerCountsAsMarkedInTheFxml() throws IOException {
+        writeInheritedController(" styleClass=\"integer\"");
+        ScanReport report = ProjectScanner.scan(project);
+
+        assertFalse(ids(report, Kind.NUMERIC_UNMARKED).contains("txtStockQty"), report.toText());
+        assertEquals(List.of(), ids(report, Kind.MARKER_MISMATCH));
+    }
+
+    @Test
+    void anUnmarkedFieldReadInABaseControllerIsReportedOnTheFxml() throws IOException {
+        Path screen = writeInheritedController("");
+        ScanReport report = ProjectScanner.scan(project);
+
+        List<Finding> stock = report.findings(Kind.NUMERIC_UNMARKED).stream()
+                .filter(f -> f.fieldId().equals("txtStockQty")).toList();
+        assertEquals(1, stock.size(), report.toText());
+        assertEquals(screen, stock.get(0).file());
+        assertTrue(stock.get(0).fixable(), "the marker goes into the FXML, so --fix can add it");
+        assertEquals("BaseController.java:7 Integer.parseInt", stock.get(0).evidence());
+    }
+
+    @Test
+    void aDecimalMarkerIsComparedWithAReadInABaseController() throws IOException {
+        writeInheritedController(" styleClass=\"decimal-2\"");
+        ScanReport report = ProjectScanner.scan(project);
+
+        assertEquals(List.of("txtStockQty"), ids(report, Kind.MARKER_MISMATCH));
+    }
+
+    @Test
+    void readsTheSuperclassPastTypeParameters() {
+        assertEquals("Base", ProjectScanner.superclass(
+                "class Box<T extends Number, U extends List<T>>\n    extends demo.Base<T> { }", "Box"));
+        assertEquals("Base", ProjectScanner.superclass(
+                "class Inner extends Other { } public class Screen extends Base { }", "Screen"));
+        assertEquals(null, ProjectScanner.superclass("class Plain implements Runnable { }", "Plain"));
+        assertEquals(null, ProjectScanner.superclass("record Point(int x) { }", "Point"));
+    }
+
+    @Test
+    void aCycleOfExtendsDoesNotHangTheScan() throws IOException {
+        Files.writeString(fxml, FXML.replace("demo.InvoiceController", "demo.Loop"));
+        Files.writeString(controller.resolveSibling("Loop.java"), "package demo; class Loop extends Back { }");
+        Files.writeString(controller.resolveSibling("Back.java"), "package demo; class Back extends Loop { }");
+        ScanReport report = ProjectScanner.scan(project);
+        assertEquals(List.of(), ids(report, Kind.MARKER_MISMATCH));
+    }
+
     @Test
     void aDecimalMarkerOnAFieldReadAsAWholeNumberFailsTheCheck() throws IOException {
         // txtQty goes to Integer.parseInt, but decimal-2 lets the user type 12.5.

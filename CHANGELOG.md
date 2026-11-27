@@ -20,6 +20,13 @@ All notable changes to input-guard are listed here. The format follows
 - `Markers.allowsDecimalPoint(styleClasses)` tells whether a set of style classes lets a field take a
   decimal point, decided the same way the guard decides it.
 
+### Fixed
+
+- The scanner follows `extends` from an FXML's controller through the project's own classes. Before,
+  a field declared and read in a base controller (a `BaseController` shared by several screens) was
+  reported as unmarked even when its FXML marked it, and failed the build. An unmarked one is now
+  reported on the FXML, where `--fix` can add the marker, instead of on the base class.
+
 ## [1.1.1] - 2026-11-27
 
 Everything that changed since 1.0.1.
