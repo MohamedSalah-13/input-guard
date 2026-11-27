@@ -37,17 +37,18 @@ Since the 2.0 work the code lives in two modules. Paths below use `guard/` for
 
 ## In progress
 - [ ] CI on JavaFX 21.0.1, 23.0.2, 25.0.5, 27.0.1 (JDK 25) and JavaFX 21.0.1 on JDK 17, Windows runners — workflow merged to `main` (PR #6), but no job has run yet: GitHub refuses to start them until the account's Actions minutes reset on 2026-12-01. Re-run the latest `main` run then — `.github/workflows/tests.yml` — source: REVIEW.md recommendation 2
-- [ ] Distribution — `v1.1.1` and `v2.0.0` are tagged, and every machine still needs `git checkout` + `mvn install`; no JitPack or GitHub Packages, repository is private — `README.md` (Installation) — source: REVIEW.md 🟠
+- [ ] Distribution through GitHub Packages — the poms deploy there and a Publish workflow runs on each GitHub Release or by hand for a tag; a test deploy to a local repository and a consuming project built against it worked. Still missing: the first real publish. The Publish workflow cannot run before the Actions minutes reset on 2026-12-01 (then run it by hand for `v2.0.0`), or the maintainer can run `mvn deploy` with a `write:packages` token — `pom.xml` (`distributionManagement`), `.github/workflows/publish.yml`, `README.md` (Installation, Publishing a Release) — source: REVIEW.md 🟠
 
 ## Remaining
 - Nothing from the declared plan. New work would come from the open questions below.
 
 ## Open questions
 - Are the product ideas in `docs/REVIEW.md` (`digits-N`, value ranges, `Spinner`/`ComboBox`, padding decimals, a hint with the flash, unguarded table columns, `Inputs.required`) part of the plan? They are not counted above.
-- Will the repository stay private? That decides between JitPack and GitHub Packages for distribution, and whether Actions minutes stay limited.
+- Will the repository stay private? With GitHub Packages, every machine that builds a consuming project needs a token with `read:packages` and access to this repository; Actions minutes also stay limited.
 - Should the scanner also fail an `integer` field read with `Integer.parseInt` that has no `max-digits-9`? The field takes 18 digits by default, so a 10-digit entry makes the read fail. Reporting it would fail most existing projects at once.
 
 ## History
 - 2026-11-27 (12ea190): First status review. Since the 1.0.1 review: setText fix, digit limit, v1.1.1 tag, English README, LICENSE, CHANGELOG.
 - 2026-11-27 (8b98ed3): PRs #6–#13 merged. Done since the last review: marker vs read check, base-controller tracking, CLI exit code, `InputException`, scanner split into its own module (2.0.0), and every listed test gap. CI is merged but blocked by Actions billing until 2026-12-01. New: the 2.0.0 release is pending.
 - 2026-11-27 (release): 2.0.0 released and tagged `v2.0.0`; nothing remains from the declared plan.
+- 2026-11-27 (feat/github-packages): distribution moved to GitHub Packages; waiting on the first publish.
