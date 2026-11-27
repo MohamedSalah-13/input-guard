@@ -50,7 +50,10 @@ public final class InputGuard {
     private static final String DATE_SEPARATORS = "/-. ";
     private static final Set<String> WARNED = ConcurrentHashMap.newKeySet();
 
-    /** Tells a user edit from a change made by the program. Replaced in tests. */
+    /**
+     * A field without the focus is being changed by the program, whatever method it calls; with the
+     * focus, see {@link #setByProgram}. Replaced in tests.
+     */
     static Predicate<TextInputControl> editing = TextInputControl::isFocused;
 
     private static volatile GuardConfig config = new GuardConfig();
@@ -267,9 +270,23 @@ public final class InputGuard {
         }
     }
 
+    /**
+     * True for text the program set with {@code setText} or a binding. JavaFX hands the filter such a
+     * change as a replacement of the whole text that leaves the caret at 0, while typing and pasting
+     * always leave the caret after what they inserted. The focus alone cannot tell the two apart: a form
+     * that loads a record while the cursor is in one of its fields sets that field while it is focused.
+     */
+    private static boolean setByProgram(TextFormatter.Change change) {
+        return !change.getText().isEmpty()
+                && change.getRangeStart() == 0
+                && change.getRangeEnd() == change.getControlText().length()
+                && change.getAnchor() == 0
+                && change.getCaretPosition() == 0;
+    }
+
     private static UnaryOperator<TextFormatter.Change> numberFilter(NumberRule rule) {
         return change -> {
-            if (!change.isContentChange() || change.getText().isEmpty()) {
+            if (!change.isContentChange() || change.getText().isEmpty() || setByProgram(change)) {
                 return change;
             }
             if (!(change.getControl() instanceof TextInputControl control) || !editing.test(control)) {
@@ -357,7 +374,7 @@ public final class InputGuard {
                 return change;
             }
             String inserted = change.getText();
-            if (!inserted.isEmpty()) {
+            if (!inserted.isEmpty() && !setByProgram(change)) {
                 // What the picker itself writes shows which characters its date format needs.
                 String sample = render(picker, SAMPLE_DATE);
                 boolean formatHasWords = sample != null && sample.chars().anyMatch(Character::isLetter);

@@ -6,7 +6,7 @@
 
     <groupId>com.hamzatech</groupId>
     <artifactId>input-guard</artifactId>
-    <version>1.0.1</version>
+    <version>1.0.2</version>
     <packaging>jar</packaging>
     <name>Input Guard</name>
     <description>Keeps letters out of numeric and date fields in JavaFX applications, and reports the fields a project forgot to protect</description>

@@ -165,6 +165,36 @@ class InputGuardFxTest {
         });
     }
 
+    /** A form loading a record while the cursor is still in one of its fields. */
+    @Test
+    void textSetByTheProgramWhileFocusedIsKept() {
+        Fx.run(() -> {
+            Field field = focusedField("decimal-2");
+            field.appendText("10");
+            field.setText("1,250.00 SAR");
+            assertEquals("1,250.00 SAR", field.getText());
+            field.setText("-100.0000");
+            assertEquals("-100.0000", field.getText());
+            // What the user types is still checked.
+            field.appendText("x");
+            assertEquals("-100.0000", field.getText());
+        });
+    }
+
+    @Test
+    void replacingTheWholeTextByPastingIsStillChecked() {
+        Fx.run(() -> {
+            Field field = focusedField("decimal-2");
+            field.appendText("12");
+            field.selectAll();
+            field.replaceSelection("abc");
+            assertEquals("12", field.getText());
+            field.selectAll();
+            field.replaceSelection("1,250.50");
+            assertEquals("1250.50", field.getText());
+        });
+    }
+
     @Test
     void halfTypedNumberIsTidiedOnLeaving() {
         Fx.run(() -> {
@@ -394,6 +424,20 @@ class InputGuardFxTest {
             // What the picker's skin does after a date is clicked in the popup.
             picker.getEditor().setText(picker.getConverter().toString(LocalDate.of(2026, 3, 15)));
             assertEquals("2026-03-15", picker.getEditor().getText());
+        });
+    }
+
+    @Test
+    void textSetByTheProgramInAFocusedDatePickerIsKept() {
+        Fx.run(() -> {
+            InputGuard.editing = control -> true;
+            DatePicker picker = new DatePicker();
+            picker.setConverter(converter("dd/MM/yyyy"));
+            InputGuard.apply(picker);
+            picker.getEditor().setText("15 Mar 2026");
+            assertEquals("15 Mar 2026", picker.getEditor().getText());
+            picker.getEditor().appendText("x");
+            assertEquals("15 Mar 2026", picker.getEditor().getText());
         });
     }
 
