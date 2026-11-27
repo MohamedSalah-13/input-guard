@@ -3,9 +3,10 @@
 All notable changes to input-guard are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [2.0.0] - 2026-11-27
 
-To be released as 2.0.0: the scanner moved to its own artifact, which breaks projects that call it.
+Everything that changed since 1.1.1. The major version goes up because the scanner moved to its own
+artifact, which breaks projects that call it without the new dependency.
 
 ### Upgrade notes
 

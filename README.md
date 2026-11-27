@@ -37,6 +37,25 @@ It is meant for data-entry screens (quantities, prices, amounts, dates) where a 
 
 ## What's New
 
+### 2.0.0
+
+**Before upgrading:** the project scanner is now a separate artifact. If your tests call `ProjectScanner`, add `input-guard-scanner` with `<scope>test</scope>` (see [Installation](#installation)). Package and class names are unchanged. The command line is now `java -jar input-guard-scanner-2.0.0-cli.jar`.
+
+**New**
+
+- `Inputs` throws `InputException`, which carries the field, the reason (`NOT_A_NUMBER`, `NOT_A_WHOLE_NUMBER`, `TOO_LARGE`) and the text, so a screen can show its own message and put the cursor back. It is still an `IllegalArgumentException` with the same message.
+- The scanner fails a field marked `decimal` or `decimal-2` that the code reads as a whole number, because typing `12.5` there makes the read fail.
+
+**Improvements**
+
+- The application jar shrinks from 72 KB to 34 KB: the scanner, a development tool, no longer ships inside it.
+- The scanner's `-cli` jar runs on its own, without JavaFX.
+
+**Fixes**
+
+- A field declared and read in a base controller (`BaseController`) is no longer reported as unmarked when its FXML marks it.
+- The scanner's command line exits with `2` and one line, not a stack trace, when a project folder does not exist, and `--fix` no longer changes one project before failing on the next.
+
 ### 1.1.1
 
 **New**
@@ -55,12 +74,6 @@ It is meant for data-entry screens (quantities, prices, amounts, dates) where a 
 - Reading a whole number too large for a `long` now fails with "number too large" instead of "not a whole number".
 
 **Before upgrading:** if a number field really needs more than 18 digits, add `max-digits-N` with a larger N (up to 99).
-
-### 1.0.1
-
-**Fixes**
-
-- On JavaFX 23, an impossible date typed into a date picker is flagged again instead of being silently replaced by the last valid date.
 
 Older changes are in [CHANGELOG.md](CHANGELOG.md).
 

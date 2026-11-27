@@ -2,7 +2,7 @@
 
 - **Last reviewed:** 2026-11-27
 - **Commit:** 8b98ed3 (main)
-- **Summary:** 18 done · 2 in progress · 1 remaining
+- **Summary:** 19 done · 2 in progress · 0 remaining
 
 Sources: `README.md`, `CHANGELOG.md`, `docs/REVIEW.md` (the review of 1.0.1, whose weaknesses and
 recommendations serve as the plan), git history and the code. No GitHub issues or open pull requests,
@@ -32,14 +32,15 @@ Since the 2.0 work the code lives in two modules. Paths below use `guard/` for
 - [x] Scanner CLI exits with 2 and one line for a missing or unreadable folder, and checks every folder before `--fix` touches any (review 🟡) — `scanner/ScanMain.java`, PR #9
 - [x] `Inputs` throws `InputException` carrying `field()`, `reason()` and `text()`, still an `IllegalArgumentException` with the same message (review 🟡) — `guard/InputException.java`, PR #10
 - [x] Scanner moved out of the runtime jar into its own module and artifact, `input-guard-scanner`, with a standalone `-cli` jar; runtime jar 72 KB → 34 KB (review 🟡) — `pom.xml`, `input-guard/pom.xml`, `input-guard-scanner/pom.xml`, PR #11
+- [x] Released 2.0.0: tag `v2.0.0`, CHANGELOG `[2.0.0] - 2026-11-27`, What's New in both READMEs — `git tag`, `CHANGELOG.md`
 - [x] Test gaps closed (review 🟡): `ScanMain` (PR #9), `Inputs.date` and every `GuardConfig` switch (PR #12), `GuardedCells.decimalAsDouble` (PR #13) — `input-guard-scanner/src/test/.../ScanMainTest.java`, `input-guard/src/test/.../GuardConfigTest.java`, `InputsTest.java`, `InputGuardFxTest.java`
 
 ## In progress
 - [ ] CI on JavaFX 21.0.1, 23.0.2, 25.0.5, 27.0.1 (JDK 25) and JavaFX 21.0.1 on JDK 17, Windows runners — workflow merged to `main` (PR #6), but no job has run yet: GitHub refuses to start them until the account's Actions minutes reset on 2026-12-01. Re-run the latest `main` run then — `.github/workflows/tests.yml` — source: REVIEW.md recommendation 2
-- [ ] Distribution — only `v1.1.1` is tagged, and every machine still needs `git checkout` + `mvn install`; no JitPack or GitHub Packages, repository is private — `README.md` (Installation) — source: REVIEW.md 🟠
+- [ ] Distribution — `v1.1.1` and `v2.0.0` are tagged, and every machine still needs `git checkout` + `mvn install`; no JitPack or GitHub Packages, repository is private — `README.md` (Installation) — source: REVIEW.md 🟠
 
 ## Remaining
-- [ ] Release 2.0.0: tag `v2.0.0` (not the automatic patch bump to 1.1.2) and turn the CHANGELOG `Unreleased` section into `[2.0.0]`. The poms already say `2.0.0` — source: `CHANGELOG.md` ("To be released as 2.0.0")
+- Nothing from the declared plan. New work would come from the open questions below.
 
 ## Open questions
 - Are the product ideas in `docs/REVIEW.md` (`digits-N`, value ranges, `Spinner`/`ComboBox`, padding decimals, a hint with the flash, unguarded table columns, `Inputs.required`) part of the plan? They are not counted above.
@@ -49,3 +50,4 @@ Since the 2.0 work the code lives in two modules. Paths below use `guard/` for
 ## History
 - 2026-11-27 (12ea190): First status review. Since the 1.0.1 review: setText fix, digit limit, v1.1.1 tag, English README, LICENSE, CHANGELOG.
 - 2026-11-27 (8b98ed3): PRs #6–#13 merged. Done since the last review: marker vs read check, base-controller tracking, CLI exit code, `InputException`, scanner split into its own module (2.0.0), and every listed test gap. CI is merged but blocked by Actions billing until 2026-12-01. New: the 2.0.0 release is pending.
+- 2026-11-27 (release): 2.0.0 released and tagged `v2.0.0`; nothing remains from the declared plan.
