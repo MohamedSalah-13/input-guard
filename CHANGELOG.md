@@ -3,6 +3,23 @@
 All notable changes to input-guard are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Upgrade notes
+
+- A project the scanner called clean can now fail it, when a field marked `decimal` or `decimal-N` is
+  read as a whole number. That field was already broken: typing `12.5` into it made the read fail.
+
+### Added
+
+- The scanner compares each field's marker with how the code reads it. A field that takes a decimal
+  point (`decimal`, `decimal-2`, `InputGuard.decimal(field, 2)`) but goes to `Integer.parseInt`,
+  `Inputs.integer` or a method that returns an `int` is reported as "marked for decimals but read as
+  whole numbers" and fails the check. `--fix` leaves it alone, since only the developer knows which
+  side is wrong.
+- `Markers.allowsDecimalPoint(styleClasses)` tells whether a set of style classes lets a field take a
+  decimal point, decided the same way the guard decides it.
+
 ## [1.1.1] - 2026-11-27
 
 Everything that changed since 1.0.1.

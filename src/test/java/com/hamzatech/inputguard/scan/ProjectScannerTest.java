@@ -312,4 +312,91 @@ class ProjectScannerTest {
         ScanReport report = ProjectScanner.scan(project);
         assertEquals(List.of("txtPrice", "txtWeight", "txtPaid"), ids(report, Kind.NUMERIC_UNMARKED));
     }
+
+    @Test
+    void aDecimalMarkerOnAFieldReadAsAWholeNumberFailsTheCheck() throws IOException {
+        // txtQty goes to Integer.parseInt, but decimal-2 lets the user type 12.5.
+        Files.writeString(fxml, FXML.replace("<TextField fx:id=\"txtQty\"",
+                "<TextField fx:id=\"txtQty\" styleClass=\"decimal-2\""));
+        Files.writeString(controller.resolveSibling("App.java"),
+                "package demo; class App { void start() { InputGuard.install(); } }");
+        ScanReport report = ProjectScanner.scan(project);
+
+        assertEquals(List.of("txtQty"), ids(report, Kind.MARKER_MISMATCH));
+        assertFalse(ids(report, Kind.NUMERIC_UNMARKED).contains("txtQty"));
+        Finding qty = report.findings(Kind.MARKER_MISMATCH).get(0);
+        assertEquals(fxml, qty.file());
+        assertEquals(7, qty.line());
+        assertEquals("integer", qty.marker());
+        assertFalse(qty.fixable(), "only the developer knows whether the marker or the read is wrong");
+        assertEquals("marked \"decimal-2\", read by InvoiceController.java:17 Integer.parseInt", qty.evidence());
+        assertTrue(report.toText().contains("Marked for decimals but read as whole numbers: 1"), report.toText());
+
+        // With every unmarked field fixed, the mismatch alone still fails the check.
+        FxmlFixer.apply(report);
+        Files.writeString(fxml, Files.readString(fxml).replace("<String fx:value=\"wide\"/>",
+                "<String fx:value=\"wide\"/><String fx:value=\"decimal-3\"/>"));
+        Files.writeString(controller, Files.readString(controller).replace("void save() {",
+                "void init() { InputGuard.decimal(txtPaid, 2); }\n    void save() {"));
+        ScanReport after = ProjectScanner.scan(project);
+        assertTrue(Files.readString(fxml).contains("fx:id=\"txtQty\" styleClass=\"decimal-2\""));
+        assertEquals(List.of(), ids(after, Kind.NUMERIC_UNMARKED));
+        assertEquals(List.of("txtQty"), ids(after, Kind.MARKER_MISMATCH));
+        assertFalse(after.isClean(), after.toText());
+        assertThrows(AssertionError.class, after::assertClean);
+    }
+
+    @Test
+    void markersThatAgreeWithTheReadAreNotReported() throws IOException {
+        Files.writeString(fxml, FXML
+                // decimal-0 takes no decimal point, so Integer.parseInt is safe.
+                .replace("<TextField fx:id=\"txtQty\"", "<TextField fx:id=\"txtQty\" styleClass=\"decimal-0\"")
+                // A whole number read as a BigDecimal is fine.
+                .replace("styleClass=\"amount-box\"", "styleClass=\"amount-box, integer\""));
+        // InputGuard.integer replaces the decimal-2 the FXML gives txtDiscount.
+        Files.writeString(controller, CONTROLLER
+                .replace("new BigDecimal(txtDiscount.getText())", "Integer.parseInt(txtDiscount.getText())")
+                .replace("void save() {", "void init() { InputGuard.integer(txtDiscount); }\n    void save() {"));
+        ScanReport report = ProjectScanner.scan(project);
+
+        assertEquals(List.of(), ids(report, Kind.MARKER_MISMATCH), report.toText());
+        assertEquals(List.of("txtWeight", "txtPaid"), ids(report, Kind.NUMERIC_UNMARKED));
+    }
+
+    @Test
+    void markersSetInCodeAreComparedToo() throws IOException {
+        Path form = controller.resolveSibling("PaymentForm.java");
+        Files.writeString(form, """
+                package demo;
+                import java.math.BigDecimal;
+                import javafx.scene.control.TextField;
+                class PaymentForm {
+                    private final TextField months = new TextField();
+                    private final TextField count = new TextField();
+                    private final TextField installments = new TextField();
+                    private final TextField amount = new TextField();
+
+                    void init() {
+                        InputGuard.decimal(months, 2);
+                        count.getStyleClass().add("decimal");
+                        InputGuard.decimal(installments, 0);
+                        InputGuard.signed(InputGuard.decimal(amount, 2));
+                    }
+                    void save() {
+                        int m = Integer.parseInt(months.getText());
+                        int c = Inputs.integer(count);
+                        int i = Integer.parseInt(installments.getText());
+                        BigDecimal a = Inputs.decimal(amount);
+                    }
+                }
+                """);
+        ScanReport report = ProjectScanner.scan(project);
+
+        List<Finding> inForm = report.findings().stream().filter(f -> f.file().equals(form)).toList();
+        assertEquals(List.of("months", "count"), inForm.stream().map(Finding::fieldId).toList());
+        assertTrue(inForm.stream().allMatch(f -> f.kind() == Kind.MARKER_MISMATCH));
+        assertEquals("marked InputGuard.decimal(months, 2), read by Integer.parseInt", inForm.get(0).evidence());
+        assertEquals(17, inForm.get(0).line());
+        assertEquals("marked \"decimal\", read by Inputs.integer", inForm.get(1).evidence());
+    }
 }

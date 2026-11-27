@@ -9,6 +9,7 @@ import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -90,8 +91,10 @@ public final class ProjectScanner {
     private static final Pattern INPUTS_CALL = Pattern.compile(
             "\\bInputs\\s*\\.\\s*(decimal|decimalOrNull|integer|integerOrNull|longValue|longOrNull)\\s*\\(\\s*"
                     + THIS + "(\\w+)\\s*\\)");
+    /** Groups: 1 the marking method, 2 its opening parenthesis, 3 the field. */
     private static final Pattern MARK_API = Pattern.compile(
-            "\\bInputGuard\\s*\\.\\s*(?:integer|decimal|freeText)\\s*\\(\\s*" + THIS + "(\\w+)");
+            "\\bInputGuard\\s*\\.\\s*(integer|decimal|freeText)\\s*(\\()\\s*" + THIS + "(\\w+)");
+    private static final Pattern STRING_LITERAL = Pattern.compile("\"([^\"\\\\]*)\"");
     private static final Pattern MARK_STYLE = Pattern.compile(
             "\\b(\\w+)\\s*\\.\\s*getStyleClass\\s*\\(\\s*\\)\\s*\\.\\s*(?:add|addAll|setAll)\\s*\\(([^;]*)\\)\\s*;");
     private static final Pattern MARKER_LITERAL =
@@ -152,6 +155,7 @@ public final class ProjectScanner {
         int guarded = 0;
         int freeText = 0;
         List<Finding> confirmed = new ArrayList<>();
+        List<Finding> mismatches = new ArrayList<>();
         List<Finding> suspects = new ArrayList<>();
         Set<String> matched = new HashSet<>(); // "java file#field" pairs that belong to an FXML field
 
@@ -176,6 +180,12 @@ public final class ProjectScanner {
                     freeText++;
                 } else if (markedInCode || field.classes.stream().anyMatch(Markers::isMarker)) {
                     guarded++;
+                    if (use != null && use.integer && allowsDecimalPoint(field.id, field.classes, owners)) {
+                        String evidence = "marked " + describeMarker(field.id, field.classes, owners) + ", read by "
+                                + useOwner.file.getFileName() + ":" + use.line + " " + use.call;
+                        mismatches.add(new Finding(Kind.MARKER_MISMATCH, file, field.line, field.id,
+                                Markers.INTEGER, evidence, false));
+                    }
                 } else if (use != null) {
                     String evidence = useOwner.file.getFileName() + ":" + use.line + " " + use.call;
                     confirmed.add(new Finding(Kind.NUMERIC_UNMARKED, file, field.line, field.id,
@@ -190,11 +200,19 @@ public final class ProjectScanner {
         for (JavaFile source : java) {
             for (Map.Entry<String, Usage> entry : source.uses.entrySet()) {
                 String name = entry.getKey();
-                if (matched.contains(source.file + "#" + name) || !source.textFields.contains(name)
-                        || source.marked.contains(name)) {
+                if (matched.contains(source.file + "#" + name) || !source.textFields.contains(name)) {
                     continue;
                 }
                 Usage use = entry.getValue();
+                if (source.marked.contains(name)) {
+                    if (use.integer && allowsDecimalPoint(name, Set.of(), List.of(source))) {
+                        String evidence = "marked " + describeMarker(name, Set.of(), List.of(source))
+                                + ", read by " + use.call;
+                        mismatches.add(new Finding(Kind.MARKER_MISMATCH, source.file, use.line, name,
+                                Markers.INTEGER, evidence, false));
+                    }
+                    continue;
+                }
                 confirmed.add(new Finding(Kind.NUMERIC_UNMARKED, source.file, use.line, name, use.marker(),
                         use.call, false));
             }
@@ -206,6 +224,7 @@ public final class ProjectScanner {
             findings.add(new Finding(Kind.GUARD_NOT_INSTALLED, root, 0, null, null, "", false));
         }
         findings.addAll(confirmed);
+        findings.addAll(mismatches);
         findings.addAll(suspects);
         return new ScanReport(root, fxmlFiles.size(), javaFiles.size(), textFields, textFieldsInCode, guarded,
                 freeText, datePickers, findings);
@@ -222,6 +241,42 @@ public final class ProjectScanner {
         }
         // No fx:controller (set in code): fall back to every class that declares a field of that name.
         return java.stream().filter(j -> j.textFields.contains(field.id)).toList();
+    }
+
+    /**
+     * Whether the field takes a decimal point once the code has run. A call such as
+     * {@code InputGuard.decimal(field, 2)} replaces the field's marker, so it decides; otherwise the FXML
+     * style classes together with the ones the code adds decide, the same way the guard does.
+     */
+    private static boolean allowsDecimalPoint(String field, Collection<String> fxmlClasses, List<JavaFile> owners) {
+        Boolean byCall = null;
+        for (JavaFile owner : owners) {
+            Boolean call = owner.decimalByCall.get(field);
+            if (call != null) {
+                byCall = call || Boolean.TRUE.equals(byCall);
+            }
+        }
+        return byCall != null ? byCall : Markers.allowsDecimalPoint(classes(field, fxmlClasses, owners));
+    }
+
+    /** The marker as written, for the report: {@code InputGuard.decimal(txtPaid, 2)} or {@code "decimal-2"}. */
+    private static String describeMarker(String field, Collection<String> fxmlClasses, List<JavaFile> owners) {
+        for (JavaFile owner : owners) {
+            String call = owner.decimalCalls.get(field);
+            if (call != null) {
+                return call;
+            }
+        }
+        List<String> markers = classes(field, fxmlClasses, owners).stream().filter(Markers::isMarker).toList();
+        return "\"" + String.join(", ", markers) + "\"";
+    }
+
+    private static List<String> classes(String field, Collection<String> fxmlClasses, List<JavaFile> owners) {
+        List<String> classes = new ArrayList<>(fxmlClasses);
+        for (JavaFile owner : owners) {
+            classes.addAll(owner.addedClasses.getOrDefault(field, List.of()));
+        }
+        return classes;
     }
 
     // ------------------------------------------------------------------ files
@@ -566,6 +621,12 @@ public final class ProjectScanner {
         /** Field name to the place its text is parsed as a number. */
         final Map<String, Usage> uses = new LinkedHashMap<>();
         final Set<String> marked = new HashSet<>();
+        /** Field name to whether an {@code InputGuard.integer/decimal/freeText} call lets it take a decimal point. */
+        final Map<String, Boolean> decimalByCall = new HashMap<>();
+        /** Field name to the {@code InputGuard.decimal(...)} call that marks it, as written. */
+        final Map<String, String> decimalCalls = new HashMap<>();
+        /** Field name to the style classes the code adds with {@code getStyleClass().add(...)}. */
+        final Map<String, List<String>> addedClasses = new HashMap<>();
         boolean installs;
         int datePickers;
         int newTextFields;
@@ -654,12 +715,26 @@ public final class ProjectScanner {
 
         Matcher api = MARK_API.matcher(text);
         while (api.find()) {
-            result.marked.add(api.group(1));
+            String field = api.group(3);
+            result.marked.add(field);
+            List<String> args = arguments(text, api.start(2));
+            // decimal(field, 0) takes no decimal point, just like the decimal-0 marker.
+            boolean decimal = api.group(1).equals("decimal")
+                    && !(args != null && args.size() == 2 && args.get(1).equals("0"));
+            result.decimalByCall.merge(field, decimal, Boolean::logicalOr);
+            if (decimal) {
+                result.decimalCalls.putIfAbsent(field,
+                        "InputGuard.decimal(" + (args == null ? field : String.join(", ", args)) + ")");
+            }
         }
         Matcher style = MARK_STYLE.matcher(text);
         while (style.find()) {
             if (MARKER_LITERAL.matcher(style.group(2)).find()) {
                 result.marked.add(style.group(1));
+                Matcher literal = STRING_LITERAL.matcher(style.group(2));
+                while (literal.find()) {
+                    result.addedClasses.computeIfAbsent(style.group(1), k -> new ArrayList<>()).add(literal.group(1));
+                }
             }
         }
 

@@ -272,6 +272,8 @@ From how the code uses the field, not from its name:
 
 Fields whose name alone suggests a number (such as `totalAmountField`) appear in a second list for review, and fail the build only with `--strict`.
 
+The scanner also checks that the marker agrees with how the field is read. A field marked `decimal` or `decimal-2` that the code reads as a whole number (`Integer.parseInt`, `Inputs.integer`, or a method that returns an `int`) fails the build, because typing `12.5` into it makes that read fail. Fix it by hand: mark the field `integer`, or read it as a decimal. The other way round, an `integer` field read as a `BigDecimal`, is fine and is not reported.
+
 ### Scanner limits
 
 The scanner reads the source text and does not compile it, so:

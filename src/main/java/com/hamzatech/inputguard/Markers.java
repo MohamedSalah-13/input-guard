@@ -37,4 +37,13 @@ public final class Markers {
                 && (INTEGER.equals(styleClass) || NUMERIC.equals(styleClass) || DECIMAL.equals(styleClass)
                 || FREE_TEXT.equals(styleClass) || DECIMAL_SCALE.matcher(styleClass).matches());
     }
+
+    /**
+     * True when a field with these style classes takes a decimal point: {@code decimal}, or {@code decimal-N}
+     * with N above zero, and no {@code free-text}. Decided the same way the guard decides it.
+     */
+    public static boolean allowsDecimalPoint(Iterable<String> styleClasses) {
+        FieldSpec spec = FieldSpec.fromStyleClasses(styleClasses);
+        return spec != null && spec.kind() == FieldSpec.Kind.DECIMAL;
+    }
 }
