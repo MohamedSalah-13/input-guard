@@ -22,12 +22,15 @@ import javafx.util.StringConverter;
  */
 public final class GuardedCells {
 
+    /** Any nine digits fit in an {@code Integer}; a tenth could overflow it. */
+    private static final int INTEGER_DIGITS = 9;
+
     private GuardedCells() {
     }
 
-    /** Whole numbers, for an {@code Integer} column. */
+    /** Whole numbers of up to nine digits, so that the value always fits an {@code Integer} column. */
     public static <S> Callback<TableColumn<S, Integer>, TableCell<S, Integer>> integer() {
-        return custom(FieldSpec.integer(false), new StringConverter<>() {
+        return custom(FieldSpec.integer(false, INTEGER_DIGITS), new StringConverter<>() {
             @Override
             public String toString(Integer value) {
                 return value == null ? "" : value.toString();
@@ -43,7 +46,7 @@ public final class GuardedCells {
 
     /** Decimal numbers with at most {@code scale} fraction digits, for a {@code BigDecimal} column. */
     public static <S> Callback<TableColumn<S, BigDecimal>, TableCell<S, BigDecimal>> decimal(int scale) {
-        return custom(FieldSpec.decimal(scale, false), new StringConverter<>() {
+        return custom(FieldSpec.decimal(scale, false, NumberRule.DEFAULT_MAX_DIGITS), new StringConverter<>() {
             @Override
             public String toString(BigDecimal value) {
                 return value == null ? "" : value.toPlainString();
@@ -58,7 +61,7 @@ public final class GuardedCells {
 
     /** Decimal numbers with at most {@code scale} fraction digits, for a {@code Double} column. */
     public static <S> Callback<TableColumn<S, Double>, TableCell<S, Double>> decimalAsDouble(int scale) {
-        return custom(FieldSpec.decimal(scale, false), new StringConverter<>() {
+        return custom(FieldSpec.decimal(scale, false, NumberRule.DEFAULT_MAX_DIGITS), new StringConverter<>() {
             @Override
             public String toString(Double value) {
                 return value == null ? "" : BigDecimal.valueOf(value).stripTrailingZeros().toPlainString();
@@ -75,7 +78,8 @@ public final class GuardedCells {
     /**
      * Any column type, with the application's own converter.
      *
-     * @param marker a style class from {@link Markers}, for example {@code "decimal-3"} or {@code "integer"}
+     * @param marker a style class from {@link Markers}, for example {@code "decimal-3"} or {@code "integer"};
+     *               several are separated by commas, as in {@code "integer, max-digits-6"}
      */
     public static <S, T> Callback<TableColumn<S, T>, TableCell<S, T>> of(String marker, StringConverter<T> converter) {
         FieldSpec spec = FieldSpec.fromStyleClasses(java.util.List.of(marker));

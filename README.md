@@ -21,7 +21,7 @@ mvn install
 <dependency>
     <groupId>com.hamzatech</groupId>
     <artifactId>input-guard</artifactId>
-    <version>1.0.2</version>
+    <version>1.1.0</version>
 </dependency>
 ```
 
@@ -57,6 +57,7 @@ InputGuard.install();
 | `decimal` | أرقام بفاصلة عشرية |
 | `decimal-2` | فاصلة عشرية بخانتين كحد أقصى (أى رقم بدل 2) |
 | `signed` | تضاف مع ما سبق للسماح بإشارة السالب |
+| `max-digits-6` | تضاف مع ما سبق: ستة أرقام كحد أقصى قبل الفاصلة العشرية (أى رقم من 1 إلى 99 بدل 6). بدونها الحد 18 رقماً |
 | `free-text` | استثناء: الخانة تقبل أى نص والفاحص يتوقف عن السؤال عنها |
 
 فى FXML (الفاصل بين أكثر من علامة هو الفاصلة):
@@ -65,6 +66,7 @@ InputGuard.install();
 <TextField fx:id="qtyField" styleClass="integer"/>
 <TextField fx:id="priceField" styleClass="amount-box, decimal-2"/>
 <TextField fx:id="offsetField" styleClass="decimal-2, signed"/>
+<TextField fx:id="yearField" styleClass="integer, max-digits-4"/>
 ```
 
 وفى الكود:
@@ -73,6 +75,7 @@ InputGuard.install();
 InputGuard.integer(qtyField);
 InputGuard.decimal(priceField, 2);
 InputGuard.signed(InputGuard.decimal(offsetField, 2));
+InputGuard.maxDigits(InputGuard.integer(yearField), 4);
 InputGuard.freeText(vatNumberField);
 ```
 
@@ -96,6 +99,8 @@ weightColumn.setCellFactory(GuardedCells.decimalAsDouble(3)); // عمود Double
 
 أو أبقِ الـ cell factory الحالى وضع العلامة على العمود نفسه: `<TableColumn styleClass="decimal-2"/>`.
 
+`GuardedCells.integer()` لا يقبل أكثر من 9 أرقام، حتى تتسع القيمة دائماً فى `Integer`. وإذا وضعت العلامة على عمود قيمه `Integer`، أضف معها `max-digits-9`.
+
 ### 4. قراءة القيم
 
 ```java
@@ -112,6 +117,7 @@ LocalDate date = Inputs.date(datePicker);             // يشمل تاريخاً
 - يرفض الحرف غير المسموح لحظة كتابته، ويغطى اللصق أيضاً.
 - يحوّل الأرقام العربية `٠-٩` إلى `0-9`، والفاصلة `,` و `٫` إلى `.` فى الخانات العشرية.
 - عند لصق `1,250.50` يصبح `1250.50`. ولصق نص فيه حروف يُرفض كله.
+- لا يقبل قبل الفاصلة العشرية أكثر من 18 رقماً، أو العدد الذى تحدده `max-digits-N`، فلا يكتب المستخدم رقماً لا يتسع له `long`. الرقم الزائد يُرفض بالوميض كأى حرف مرفوض.
 - عند مغادرة الخانة يكمل الرقم الناقص: `12.` تصبح `12` و `.5` تصبح `0.5`.
 - عند مغادرة خانة تاريخ فيها تاريخ مستحيل مثل `99/99/9999` تومض الخانة بالأحمر، لأن JavaFX يتجاهل النص بصمت.
 - يومض وميضاً قصيراً عند رفض حرف، حتى لا يظن المستخدم أن لوحة المفاتيح معطلة.
@@ -139,7 +145,7 @@ InputGuard.install(new GuardConfig()
 ### من سطر الأوامر
 
 ```powershell
-java -jar target\input-guard-1.0.2.jar J:\java\git\my-project
+java -jar target\input-guard-1.1.0.jar J:\java\git\my-project
 ```
 
 يحتاج Java 17 أو أحدث. الخيارات:

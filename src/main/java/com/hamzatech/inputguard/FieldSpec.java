@@ -3,19 +3,23 @@ package com.hamzatech.inputguard;
 import java.util.regex.Matcher;
 
 /** What a guarded field accepts, as read from its style classes. */
-record FieldSpec(Kind kind, int scale, boolean signed) {
+record FieldSpec(Kind kind, int scale, boolean signed, int maxDigits) {
 
     enum Kind { INTEGER, DECIMAL, FREE }
 
-    static final FieldSpec FREE = new FieldSpec(Kind.FREE, 0, false);
+    static final FieldSpec FREE = new FieldSpec(Kind.FREE, 0, false, 0);
 
-    static FieldSpec integer(boolean signed) {
-        return new FieldSpec(Kind.INTEGER, 0, signed);
+    /** @param maxDigits most digits allowed before the decimal point */
+    static FieldSpec integer(boolean signed, int maxDigits) {
+        return new FieldSpec(Kind.INTEGER, 0, signed, maxDigits);
     }
 
-    /** @param scale maximum fraction digits, or -1 for no limit */
-    static FieldSpec decimal(int scale, boolean signed) {
-        return scale == 0 ? integer(signed) : new FieldSpec(Kind.DECIMAL, scale, signed);
+    /**
+     * @param scale     maximum fraction digits, or -1 for no limit
+     * @param maxDigits most digits allowed before the decimal point
+     */
+    static FieldSpec decimal(int scale, boolean signed, int maxDigits) {
+        return scale == 0 ? integer(signed, maxDigits) : new FieldSpec(Kind.DECIMAL, scale, signed, maxDigits);
     }
 
     /** Returns null when no marker is present. */
@@ -23,6 +27,7 @@ record FieldSpec(Kind kind, int scale, boolean signed) {
         Kind kind = null;
         int scale = -1;
         boolean signed = false;
+        int maxDigits = NumberRule.DEFAULT_MAX_DIGITS;
         for (String entry : styleClasses) {
             if (entry == null) {
                 continue;
@@ -41,9 +46,12 @@ record FieldSpec(Kind kind, int scale, boolean signed) {
                     kind = Kind.DECIMAL;
                 } else {
                     Matcher m = Markers.DECIMAL_SCALE.matcher(name);
+                    Matcher limit = Markers.MAX_DIGITS_N.matcher(name);
                     if (m.matches()) {
                         kind = Kind.DECIMAL;
                         scale = Integer.parseInt(m.group(1));
+                    } else if (limit.matches()) {
+                        maxDigits = Integer.parseInt(limit.group(1));
                     }
                 }
             }
@@ -51,10 +59,12 @@ record FieldSpec(Kind kind, int scale, boolean signed) {
         if (kind == null) {
             return null;
         }
-        return kind == Kind.INTEGER ? integer(signed) : decimal(scale, signed);
+        return kind == Kind.INTEGER ? integer(signed, maxDigits) : decimal(scale, signed, maxDigits);
     }
 
     NumberRule rule() {
-        return kind == Kind.INTEGER ? NumberRule.integer(signed) : NumberRule.decimal(scale, signed);
+        return kind == Kind.INTEGER
+                ? NumberRule.integer(signed, maxDigits)
+                : NumberRule.decimal(scale, signed, maxDigits);
     }
 }

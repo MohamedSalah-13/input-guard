@@ -5,12 +5,14 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
+import java.util.function.Consumer;
 
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
@@ -196,6 +198,26 @@ class InputGuardFxTest {
     }
 
     @Test
+    void digitsStopAtTheLimit() {
+        Fx.run(() -> {
+            Field limited = focusedField("integer", "max-digits-3");
+            for (char c : "12345".toCharArray()) {
+                limited.appendText(String.valueOf(c));
+            }
+            assertEquals("123", limited.getText());
+
+            // Without a limit of its own a field still stops at 18 digits before the point.
+            Field unlimited = focusedField("decimal-2");
+            for (int i = 0; i < 25; i++) {
+                unlimited.appendText("9");
+            }
+            unlimited.appendText(".");
+            unlimited.appendText("5");
+            assertEquals("9".repeat(18) + ".5", unlimited.getText());
+        });
+    }
+
+    @Test
     void halfTypedNumberIsTidiedOnLeaving() {
         Fx.run(() -> {
             Field field = focusedField("decimal-2");
@@ -254,6 +276,39 @@ class InputGuardFxTest {
             field.appendText("5");
             assertEquals("1.5", field.getText());
             assertFalse(field.getStyleClass().contains("integer"));
+        });
+    }
+
+    @Test
+    void digitLimitFromCodeCanChange() {
+        Fx.run(() -> {
+            Field field = new Field();
+            InputGuard.maxDigits(InputGuard.decimal(field, 2), 4);
+            field.focus(true);
+            for (char c : "12345.678".toCharArray()) {
+                field.appendText(String.valueOf(c));
+            }
+            assertEquals("1234.67", field.getText());
+
+            InputGuard.maxDigits(field, 6);
+            field.insertText(4, "5");
+            field.insertText(5, "6");
+            field.insertText(6, "7");
+            assertEquals("123456.67", field.getText());
+            assertTrue(field.getStyleClass().contains("max-digits-6"));
+            assertFalse(field.getStyleClass().contains("max-digits-4"));
+
+            // Changing the kind of number keeps the limit.
+            InputGuard.integer(field);
+            assertTrue(field.getStyleClass().contains("max-digits-6"));
+        });
+    }
+
+    @Test
+    void digitLimitMustBeSensible() {
+        Fx.run(() -> {
+            assertThrows(IllegalArgumentException.class, () -> InputGuard.maxDigits(new Field(), 0));
+            assertThrows(IllegalArgumentException.class, () -> InputGuard.maxDigits(new Field(), 100));
         });
     }
 
@@ -330,6 +385,35 @@ class InputGuardFxTest {
         });
     }
 
+    /** Shows {@code column} in a one-row editable table, starts editing it and hands over the editor. */
+    private static <T> void editCell(TableColumn<String, T> column, Consumer<TextField> body) {
+        TableView<String> table = new TableView<>(FXCollections.observableArrayList("row"));
+        table.setEditable(true);
+        table.getColumns().add(column);
+
+        Stage stage = new Stage(StageStyle.UTILITY);
+        stage.setOpacity(0);
+        stage.setScene(new Scene(table, 300, 200));
+        stage.show();
+        try {
+            table.applyCss();
+            table.layout();
+            table.edit(0, column);
+
+            TextField editor = null;
+            for (Node node : table.lookupAll(".table-cell")) {
+                if (node instanceof TableCell<?, ?> cell && cell.isEditing()
+                        && cell.getGraphic() instanceof TextField field) {
+                    editor = field;
+                }
+            }
+            assertNotNull(editor, "an editing cell with a text field");
+            body.accept(editor);
+        } finally {
+            stage.hide();
+        }
+    }
+
     @Test
     void guardedCellFactoryGuardsItsEditor() {
         Fx.run(() -> {
@@ -337,36 +421,33 @@ class InputGuardFxTest {
             TableColumn<String, BigDecimal> price = new TableColumn<>("Price");
             price.setCellValueFactory(row -> new SimpleObjectProperty<>(new BigDecimal("1.5")));
             price.setCellFactory(GuardedCells.decimal(2));
-            TableView<String> table = new TableView<>(FXCollections.observableArrayList("row"));
-            table.setEditable(true);
-            table.getColumns().add(price);
-
-            Stage stage = new Stage(StageStyle.UTILITY);
-            stage.setOpacity(0);
-            stage.setScene(new Scene(table, 300, 200));
-            stage.show();
-            try {
-                table.applyCss();
-                table.layout();
-                table.edit(0, price);
-
-                TextField editor = null;
-                for (Node node : table.lookupAll(".table-cell")) {
-                    if (node instanceof TableCell<?, ?> cell && cell.isEditing()
-                            && cell.getGraphic() instanceof TextField field) {
-                        editor = field;
-                    }
-                }
-                assertNotNull(editor, "an editing cell with a text field");
+            editCell(price, editor -> {
                 assertNotNull(editor.getTextFormatter());
                 assertEquals("1.5", editor.getText());
                 editor.appendText("x");
                 editor.appendText("2");
                 editor.appendText("9");
                 assertEquals("1.52", editor.getText());
-            } finally {
-                stage.hide();
-            }
+            });
+        });
+    }
+
+    /** Eleven digits used to reach the cell's converter and overflow it, with nothing shown to the user. */
+    @Test
+    void integerCellStopsBeforeTheValueOverflowsAnInteger() {
+        Fx.run(() -> {
+            InputGuard.editing = control -> true;
+            TableColumn<String, Integer> qty = new TableColumn<>("Qty");
+            qty.setCellValueFactory(row -> new SimpleObjectProperty<>());
+            qty.setCellFactory(GuardedCells.integer());
+            editCell(qty, editor -> {
+                editor.appendText("99999999999");
+                assertEquals("", editor.getText(), "a pasted number that does not fit is refused");
+                for (int i = 0; i < 11; i++) {
+                    editor.appendText("9");
+                }
+                assertEquals("999999999", editor.getText());
+            });
         });
     }
 

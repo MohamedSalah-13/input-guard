@@ -17,10 +17,16 @@ public final class Markers {
     public static final String DECIMAL = "decimal";
     /** Modifier: also allow a leading minus sign. */
     public static final String SIGNED = "signed";
+    /**
+     * Modifier: {@code max-digits-6} allows at most six digits before the decimal point. A field without
+     * it stops at 18, so that whatever it holds fits in a {@code long}.
+     */
+    public static final String MAX_DIGITS = "max-digits";
     /** Opt-out: the field takes any text and the scanner stops asking about it. */
     public static final String FREE_TEXT = "free-text";
 
     static final Pattern DECIMAL_SCALE = Pattern.compile("decimal-(\\d{1,2})");
+    static final Pattern MAX_DIGITS_N = Pattern.compile(MAX_DIGITS + "-([1-9]\\d?)");
 
     private Markers() {
     }
