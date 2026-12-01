@@ -142,7 +142,7 @@ Then add the repository to each project's `pom.xml`. The `<id>` must match the s
 </repositories>
 ```
 
-The repository is private, so the token's account needs access to it.
+The repository is public, so a token from any GitHub account works.
 
 **From the source**, once per machine, from the library folder. This installs both artifacts into the local Maven repository:
 

@@ -46,7 +46,7 @@ Since the 2.0 work the code lives in two modules. Paths below use `guard/` for
   - Not yet verified (`help wanted`): #25 a real consuming application and the scanner on a large project, #26 the module path and `jpackage`, #27 Linux and macOS.
 
 ## Open questions
-- Will the repository stay private? With GitHub Packages, every machine that builds a consuming project needs a token with `read:packages` and access to this repository; Actions minutes also stay limited.
+- With the repository public, should it also be offered through JitPack, which needs no token? GitHub Packages asks for a token with `read:packages` even to read a public package. JitPack needs a `jitpack.yml` (JDK 17) and a release that contains it.
 - Should the scanner also fail an `integer` field read with `Integer.parseInt` that has no `max-digits-9`? The field takes 18 digits by default, so a 10-digit entry makes the read fail. Reporting it would fail most existing projects at once. Discussed in #24.
 
 ## History
@@ -58,3 +58,4 @@ Since the 2.0 work the code lives in two modules. Paths below use `guard/` for
 - 2026-11-27 (issues): what remained from `docs/REVIEW.md` became issues #17–#29; the two in-progress items link to #28 and #29.
 - 2026-12-01 (7da3eb7): the Actions minutes reset. The CI ran for the first time and passed in all five jobs (#28 closed), and the Publish workflow published `v2.0.0` to GitHub Packages. #29 stays open until a project resolves the packages from there.
 - 2026-12-01 (9d81bc9): the scanner usage message fixed (PR #31) and 2.0.1 released: tag `v2.0.1`, the CI green on it in all five jobs, GitHub Release published, and the Publish workflow started by that release succeeded. #29 unchanged.
+- 2026-12-01 (public): the repository became public, after a search of the whole history, the Actions logs, the issues and the pull requests found no secrets. Actions minutes no longer limit the CI. #29 unchanged.
