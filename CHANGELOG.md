@@ -13,6 +13,11 @@ All notable changes to input-guard are listed here. The format follows
   deploys the parent pom, `input-guard` and `input-guard-scanner` with its `-cli` jar. It can also
   be run by hand for a tag that already exists. `mvn install` from the source still works.
 
+### Fixed
+
+- The scanner's usage message names the jar that runs: `input-guard-scanner-<version>-cli.jar`. It
+  still said `input-guard.jar`, which has had no command line since 2.0.0.
+
 ## [2.0.0] - 2026-11-27
 
 Everything that changed since 1.1.1. The major version goes up because the scanner moved to its own

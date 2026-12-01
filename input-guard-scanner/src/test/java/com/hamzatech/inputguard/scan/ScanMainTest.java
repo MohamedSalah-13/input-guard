@@ -96,6 +96,15 @@ class ScanMainTest {
     }
 
     @Test
+    void usageNamesTheJarThatRunsOnItsOwn() {
+        run();
+
+        // Since 2.0.0 only the -cli jar runs with java -jar; input-guard.jar has no main class.
+        assertTrue(err().contains("java -jar input-guard-scanner-<version>-cli.jar <project-dir>"), err());
+        assertFalse(err().contains("input-guard.jar"), err());
+    }
+
+    @Test
     void exitCodeTellsCleanFromFound() throws IOException {
         assertEquals(ScanMain.CLEAN, run(project("marked", " styleClass=\"integer\"").toString()));
         assertTrue(out().contains("Result: CLEAN"), out());

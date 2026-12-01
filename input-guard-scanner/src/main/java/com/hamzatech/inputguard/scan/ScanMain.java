@@ -10,7 +10,8 @@ import java.util.List;
 import com.hamzatech.inputguard.scan.ScanReport.Finding;
 
 /**
- * Command line for the scanner: {@code java -jar input-guard.jar <project-dir>... [options]}.
+ * Command line for the scanner:
+ * {@code java -jar input-guard-scanner-<version>-cli.jar <project-dir>... [options]}.
  *
  * <p>Exit code 0 when every project is clean, 1 when something was found, and 2 when the scan could not
  * run: a usage error, or a project folder that does not exist or cannot be read.
@@ -85,7 +86,8 @@ public final class ScanMain {
 
     private static int usage(PrintStream err, String problem) {
         err.println(problem);
-        err.println("usage: java -jar input-guard.jar <project-dir>... [--fix] [--strict] [--no-install-check]");
+        err.println("usage: java -jar input-guard-scanner-<version>-cli.jar <project-dir>... "
+                + "[--fix] [--strict] [--no-install-check]");
         err.println("  --fix               add the missing styleClass to FXML fields the code reads as numbers");
         err.println("  --strict            also fail on fields that only look numeric by name");
         err.println("  --no-install-check  do not require a call to InputGuard.install()");
