@@ -7,6 +7,7 @@ Keeps letters out of number and date fields in JavaFX applications, and finds th
 ![Maven](https://img.shields.io/badge/Build-Maven-C71A36?logo=apachemaven&logoColor=white)
 ![JUnit 5](https://img.shields.io/badge/Tests-JUnit_5-25A162?logo=junit5&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
+[![JitPack](https://jitpack.io/v/MohamedSalah-13/input-guard.svg)](https://jitpack.io/#MohamedSalah-13/input-guard)
 
 **English** | [العربية](README.ar.md)
 
@@ -115,9 +116,44 @@ The images show an example form rendered with the library itself; the data in it
 
 ### Installation
 
-There are two ways to get the two artifacts, the guard and the scanner.
+There are three ways to get the two artifacts, the guard and the scanner. JitPack is the simplest: nothing to build and no token. Leave out `input-guard-scanner` if the project does not run the scanner as a test.
 
-**From GitHub Packages**, with nothing to build. GitHub Packages asks every Maven client to sign in, even just to read. Once per machine, create a personal access token (classic) with only the `read:packages` scope, and put it in `~/.m2/settings.xml`:
+Use one way per project. JitPack gives the artifacts another group id, so Maven would not notice that the same library is there twice.
+
+#### From JitPack
+
+Add the repository to the project's `pom.xml`:
+
+```xml
+<repositories>
+    <repository>
+        <id>jitpack.io</id>
+        <url>https://jitpack.io</url>
+    </repository>
+</repositories>
+```
+
+Then the dependencies. The guard ships with the application; the scanner is only for its tests. The version is the tag's name, `v2.0.1` (`2.0.1` works too):
+
+```xml
+<dependency>
+    <groupId>com.github.MohamedSalah-13.input-guard</groupId>
+    <artifactId>input-guard</artifactId>
+    <version>v2.0.1</version>
+</dependency>
+<dependency>
+    <groupId>com.github.MohamedSalah-13.input-guard</groupId>
+    <artifactId>input-guard-scanner</artifactId>
+    <version>v2.0.1</version>
+    <scope>test</scope>
+</dependency>
+```
+
+JitPack builds a version the first time anyone asks for it, so that first download takes a minute or two.
+
+#### From GitHub Packages
+
+Nothing to build, but GitHub Packages asks every Maven client to sign in, even just to read. Once per machine, create a personal access token (classic) with only the `read:packages` scope, and put it in `~/.m2/settings.xml`:
 
 ```xml
 <settings>
@@ -142,9 +178,11 @@ Then add the repository to each project's `pom.xml`. The `<id>` must match the s
 </repositories>
 ```
 
-The repository is public, so a token from any GitHub account works.
+The repository is public, so a token from any GitHub account works. The dependencies are [below](#the-dependencies-for-github-packages-and-the-source).
 
-**From the source**, once per machine, from the library folder. This installs both artifacts into the local Maven repository:
+#### From the source
+
+Once per machine, from the library folder. This installs both artifacts into the local Maven repository:
 
 ```powershell
 mvn install
@@ -152,7 +190,9 @@ mvn install
 
 To install a particular release, check out its tag first, for example `git checkout v2.0.1`.
 
-Either way, then in each project's `pom.xml`. The guard ships with the application; the scanner is only for its tests:
+#### The dependencies for GitHub Packages and the source
+
+In each project's `pom.xml`:
 
 ```xml
 <dependency>
@@ -167,8 +207,6 @@ Either way, then in each project's `pom.xml`. The guard ships with the applicati
     <scope>test</scope>
 </dependency>
 ```
-
-Leave out `input-guard-scanner` if the project does not run the scanner as a test.
 
 **Upgrading from 1.x:** the scanner moved out of `input-guard` into `input-guard-scanner`. A project whose tests call `ProjectScanner` needs the second dependency above; nothing else changes in the code, and the package is still `com.hamzatech.inputguard.scan`.
 
@@ -374,6 +412,8 @@ mvn deploy "-DaltDeploymentRepository=github::https://maven.pkg.github.com/Moham
 ```
 
 GitHub Packages publishes a version only once: deploying the same version again is refused.
+
+JitPack needs no publishing step: it builds the pushed tag by itself, with the Java version in [jitpack.yml](jitpack.yml).
 
 ## License
 

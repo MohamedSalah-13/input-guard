@@ -5,6 +5,12 @@ All notable changes to input-guard are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- The library can be added from JitPack, with nothing to build and no token, under the group id
+  `com.github.MohamedSalah-13.input-guard` and the tag as the version, such as `v2.0.1` (see
+  Installation in the README). `jitpack.yml` pins the build to Java 17.
+
 ## [2.0.1] - 2026-12-01
 
 The guard itself is unchanged since 2.0.0, and upgrading needs no code changes.
