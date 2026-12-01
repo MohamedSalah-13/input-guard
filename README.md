@@ -37,6 +37,18 @@ It is meant for data-entry screens (quantities, prices, amounts, dates) where a 
 
 ## What's New
 
+### 2.0.1
+
+The guard itself is unchanged, and upgrading needs no code changes.
+
+**New**
+
+- Releases are published to GitHub Packages, so a project can use the library without building it first (see [Installation](#installation)).
+
+**Fixes**
+
+- The scanner's usage message names the jar that runs, `input-guard-scanner-<version>-cli.jar`, instead of `input-guard.jar`.
+
 ### 2.0.0
 
 **Before upgrading:** the project scanner is now a separate artifact. If your tests call `ProjectScanner`, add `input-guard-scanner` with `<scope>test</scope>` (see [Installation](#installation)). Package and class names are unchanged. The command line is now `java -jar input-guard-scanner-2.0.0-cli.jar`.
@@ -138,7 +150,7 @@ The repository is private, so the token's account needs access to it.
 mvn install
 ```
 
-To install a particular release, check out its tag first, for example `git checkout v2.0.0`.
+To install a particular release, check out its tag first, for example `git checkout v2.0.1`.
 
 Either way, then in each project's `pom.xml`. The guard ships with the application; the scanner is only for its tests:
 
@@ -146,12 +158,12 @@ Either way, then in each project's `pom.xml`. The guard ships with the applicati
 <dependency>
     <groupId>com.hamzatech</groupId>
     <artifactId>input-guard</artifactId>
-    <version>2.0.0</version>
+    <version>2.0.1</version>
 </dependency>
 <dependency>
     <groupId>com.hamzatech</groupId>
     <artifactId>input-guard-scanner</artifactId>
-    <version>2.0.0</version>
+    <version>2.0.1</version>
     <scope>test</scope>
 </dependency>
 ```
@@ -295,7 +307,7 @@ Development warnings can also be turned on by running the application with `-Din
 ### From the command line
 
 ```powershell
-java -jar input-guard-scanner\target\input-guard-scanner-2.0.0-cli.jar J:\java\git\my-project
+java -jar input-guard-scanner\target\input-guard-scanner-2.0.1-cli.jar J:\java\git\my-project
 ```
 
 The `-cli` jar carries everything it needs. It runs on Java 17 or later and does not need JavaFX. Options:

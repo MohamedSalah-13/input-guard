@@ -39,6 +39,18 @@
 
 ## ما الجديد
 
+### 2.0.1
+
+الحارس نفسه لم يتغير، والترقية لا تحتاج أى تعديل فى الكود.
+
+**جديد**
+
+- الإصدارات تُنشر على GitHub Packages، فيستخدم المشروع المكتبة دون بنائها أولاً (انظر التركيب).
+
+**إصلاحات**
+
+- رسالة الاستخدام فى الفاحص تذكر الـ jar الذى يعمل فعلاً، `input-guard-scanner-<version>-cli.jar`، بدل `input-guard.jar`.
+
 ### 2.0.0
 
 **قبل التحديث:** الفاحص أصبح artifact مستقلاً. إذا كانت اختباراتك تستدعى `ProjectScanner` فأضف `input-guard-scanner` بنطاق `<scope>test</scope>` (انظر التركيب). أسماء الـ package والكلاسات كما هى. وسطر الأوامر أصبح `java -jar input-guard-scanner-2.0.0-cli.jar`.
@@ -152,7 +164,7 @@ mvn install
 
 </div>
 
-لتثبيت إصدار بعينه، انتقل إلى الـ tag الخاص به أولاً، مثل `git checkout v2.0.0`.
+لتثبيت إصدار بعينه، انتقل إلى الـ tag الخاص به أولاً، مثل `git checkout v2.0.1`.
 
 وبأى الطريقتين، بعدها فى `pom.xml` لكل مشروع. الحارس يُشحن مع التطبيق، والفاحص لاختباراته فقط:
 
@@ -162,12 +174,12 @@ mvn install
 <dependency>
     <groupId>com.hamzatech</groupId>
     <artifactId>input-guard</artifactId>
-    <version>2.0.0</version>
+    <version>2.0.1</version>
 </dependency>
 <dependency>
     <groupId>com.hamzatech</groupId>
     <artifactId>input-guard-scanner</artifactId>
-    <version>2.0.0</version>
+    <version>2.0.1</version>
     <scope>test</scope>
 </dependency>
 ```
@@ -351,7 +363,7 @@ InputGuard.install(new GuardConfig()
 <div dir="ltr">
 
 ```powershell
-java -jar input-guard-scanner\target\input-guard-scanner-2.0.0-cli.jar J:\java\git\my-project
+java -jar input-guard-scanner\target\input-guard-scanner-2.0.1-cli.jar J:\java\git\my-project
 ```
 
 </div>

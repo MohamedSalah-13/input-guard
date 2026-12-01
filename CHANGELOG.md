@@ -5,6 +5,10 @@ All notable changes to input-guard are listed here. The format follows
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-01
+
+The guard itself is unchanged since 2.0.0, and upgrading needs no code changes.
+
 ### Added
 
 - Releases are published to GitHub Packages, so a project can depend on input-guard without building
