@@ -9,6 +9,7 @@
 ![Maven](https://img.shields.io/badge/Build-Maven-C71A36?logo=apachemaven&logoColor=white)
 ![JUnit 5](https://img.shields.io/badge/Tests-JUnit_5-25A162?logo=junit5&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
+[![JitPack](https://jitpack.io/v/MohamedSalah-13/input-guard.svg)](https://jitpack.io/#MohamedSalah-13/input-guard)
 
 [English](README.md) | **العربية**
 
@@ -117,9 +118,52 @@
 
 ### التركيب
 
-هناك طريقتان للحصول على الـ artifact-ين، الحارس والفاحص.
+هناك ثلاث طرق للحصول على الـ artifact-ين، الحارس والفاحص. أسهلها JitPack: لا بناء ولا token. واترك `input-guard-scanner` إذا كان المشروع لا يشغّل الفاحص كاختبار.
 
-**من GitHub Packages**، دون بناء أى شىء. GitHub Packages يطلب تسجيل الدخول من كل عميل Maven حتى للقراءة فقط. مرة واحدة على كل جهاز، أنشئ personal access token (classic) بصلاحية `read:packages` وحدها، وضعه فى `~/.m2/settings.xml`:
+استخدم طريقة واحدة فى كل مشروع. JitPack يعطى الـ artifacts اسم group مختلفاً، فلن ينتبه Maven إلى أن المكتبة نفسها موجودة مرتين.
+
+#### من JitPack
+
+أضف المستودع إلى `pom.xml` المشروع:
+
+<div dir="ltr">
+
+```xml
+<repositories>
+    <repository>
+        <id>jitpack.io</id>
+        <url>https://jitpack.io</url>
+    </repository>
+</repositories>
+```
+
+</div>
+
+ثم الاعتماديات. الحارس يُشحن مع التطبيق، والفاحص لاختباراته فقط. رقم النسخة هو اسم الـ tag، ‏`v2.0.1` (و `2.0.1` يعمل أيضاً):
+
+<div dir="ltr">
+
+```xml
+<dependency>
+    <groupId>com.github.MohamedSalah-13.input-guard</groupId>
+    <artifactId>input-guard</artifactId>
+    <version>v2.0.1</version>
+</dependency>
+<dependency>
+    <groupId>com.github.MohamedSalah-13.input-guard</groupId>
+    <artifactId>input-guard-scanner</artifactId>
+    <version>v2.0.1</version>
+    <scope>test</scope>
+</dependency>
+```
+
+</div>
+
+JitPack يبنى النسخة أول مرة يطلبها أى شخص، فيستغرق أول تحميل دقيقة أو دقيقتين.
+
+#### من GitHub Packages
+
+لا يحتاج بناء، لكن GitHub Packages يطلب تسجيل الدخول من كل عميل Maven حتى للقراءة فقط. مرة واحدة على كل جهاز، أنشئ personal access token (classic) بصلاحية `read:packages` وحدها، وضعه فى `~/.m2/settings.xml`:
 
 <div dir="ltr">
 
@@ -152,9 +196,11 @@
 
 </div>
 
-المستودع عام، فيصلح token من أى حساب GitHub.
+المستودع عام، فيصلح token من أى حساب GitHub. والاعتماديات [بالأسفل](#الاعتماديات-لـ-github-packages-والمصدر).
 
-**من المصدر**، مرة واحدة على كل جهاز، من داخل مجلد المكتبة. هذا يثبّت الاثنين فى مستودع Maven المحلى:
+#### من المصدر
+
+مرة واحدة على كل جهاز، من داخل مجلد المكتبة. هذا يثبّت الاثنين فى مستودع Maven المحلى:
 
 <div dir="ltr">
 
@@ -166,7 +212,9 @@ mvn install
 
 لتثبيت إصدار بعينه، انتقل إلى الـ tag الخاص به أولاً، مثل `git checkout v2.0.1`.
 
-وبأى الطريقتين، بعدها فى `pom.xml` لكل مشروع. الحارس يُشحن مع التطبيق، والفاحص لاختباراته فقط:
+#### الاعتماديات لـ GitHub Packages والمصدر
+
+فى `pom.xml` لكل مشروع:
 
 <div dir="ltr">
 
@@ -185,8 +233,6 @@ mvn install
 ```
 
 </div>
-
-احذف `input-guard-scanner` إذا كان المشروع لا يشغّل الفاحص كاختبار.
 
 **الترقية من 1.x:** الفاحص خرج من `input-guard` إلى `input-guard-scanner`. المشروع الذى تستدعى اختباراته `ProjectScanner` يحتاج الاعتمادية الثانية أعلاه، ولا شىء آخر يتغير فى الكود، والـ package كما هى `com.hamzatech.inputguard.scan`.
 
@@ -444,6 +490,8 @@ mvn deploy "-DaltDeploymentRepository=github::https://maven.pkg.github.com/Moham
 </div>
 
 ‏GitHub Packages ينشر كل إصدار مرة واحدة فقط، ويرفض نشر نفس الرقم مرة ثانية.
+
+‏JitPack لا يحتاج خطوة نشر: يبنى الـ tag المدفوع بنفسه، بنسخة Java المذكورة فى [jitpack.yml](jitpack.yml).
 
 ## الترخيص
 

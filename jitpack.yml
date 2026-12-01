@@ -1,0 +1,4 @@
+# JitPack builds each release the first time a project asks for it. Java 17 is the oldest the library
+# supports; naming it here keeps the build the same when JitPack changes its default.
+jdk:
+  - openjdk17
