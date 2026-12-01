@@ -1,14 +1,14 @@
 # Project Status
 
-- **Last reviewed:** 2026-11-27
-- **Commit:** 080f729 (main)
-- **Summary:** 19 done · 2 in progress · 0 remaining
+- **Last reviewed:** 2026-12-01 (CI and publishing only; the rest as reviewed on 2026-11-27)
+- **Commit:** 7da3eb7 (main)
+- **Summary:** 20 done · 1 in progress · 0 remaining
 
 Sources: `README.md`, `CHANGELOG.md`, `docs/REVIEW.md` (the review of 1.0.1, whose weaknesses and
-recommendations serve as the plan), git history and the code. No GitHub issues or open pull requests,
-no `TODO`/`FIXME` markers, no disabled tests. `mvn verify` on `main` at 080f729: 97 tests pass on
-JDK 21 / JavaFX 21.0.1; the same suite passed on JDK 25 with JavaFX 23.0.2, 25.0.5 and 27.0.1 on the
-branches before merging. Releases: `v1.1.1` and `v2.0.0` (Latest), each with a GitHub Release.
+recommendations serve as the plan), git history and the code. Open GitHub issues: #17–#27 and #29; no
+open pull requests, no `TODO`/`FIXME` markers, no disabled tests. The CI on `main` at 7da3eb7: 97 tests
+pass, none skipped, on JDK 17 with JavaFX 21.0.1 and on JDK 25 with JavaFX 21.0.1, 23.0.2, 25.0.5 and
+27.0.1. Releases: `v1.1.1` and `v2.0.0` (Latest), each with a GitHub Release.
 
 Since the 2.0 work the code lives in two modules. Paths below use `guard/` for
 `input-guard/src/main/java/com/hamzatech/inputguard/` and `scanner/` for
@@ -34,10 +34,10 @@ Since the 2.0 work the code lives in two modules. Paths below use `guard/` for
 - [x] Scanner moved out of the runtime jar into its own module and artifact, `input-guard-scanner`, with a standalone `-cli` jar; runtime jar 72 KB → 34 KB (review 🟡) — `pom.xml`, `input-guard/pom.xml`, `input-guard-scanner/pom.xml`, PR #11
 - [x] Released 2.0.0: tag `v2.0.0`, CHANGELOG `[2.0.0] - 2026-11-27`, What's New in both READMEs — `git tag`, `CHANGELOG.md`
 - [x] Test gaps closed (review 🟡): `ScanMain` (PR #9), `Inputs.date` and every `GuardConfig` switch (PR #12), `GuardedCells.decimalAsDouble` (PR #13) — `input-guard-scanner/src/test/.../ScanMainTest.java`, `input-guard/src/test/.../GuardConfigTest.java`, `InputsTest.java`, `InputGuardFxTest.java`
+- [x] CI on JavaFX 21.0.1, 23.0.2, 25.0.5, 27.0.1 (JDK 25) and JavaFX 21.0.1 on JDK 17, Windows runners (REVIEW.md recommendation 2) — `.github/workflows/tests.yml`, PR #6. First real run on 2026-12-01, a re-run of the latest `main` run once the Actions minutes had reset: all five jobs passed, `EndToEndTest` included ([run 46055218718](https://github.com/MohamedSalah-13/input-guard/actions/runs/46055218718), attempt 2). Closed #28
 
 ## In progress
-- [ ] CI on JavaFX 21.0.1, 23.0.2, 25.0.5, 27.0.1 (JDK 25) and JavaFX 21.0.1 on JDK 17, Windows runners — workflow merged to `main` (PR #6), but no job has run yet: every run so far, the latest on `main` at 080f729 included, was refused until the account's Actions minutes reset on 2026-12-01. Re-run the latest `main` run then — `.github/workflows/tests.yml` — source: REVIEW.md recommendation 2 — tracked in #28
-- [ ] Distribution through GitHub Packages — merged in PR #15: the poms deploy there, and a Publish workflow runs on each GitHub Release or by hand for a tag. The deploy names the repository on the command line, so the `v2.0.0` tag, which predates it, can be published too. A deploy of `v2.0.0` to a local repository, and a consuming project built against such a deploy, both worked. The Publish workflow has never run, and whether anything is on GitHub Packages could not be checked from here (the `gh` token lacks `read:packages`). Still missing: the first real publish. The Publish workflow cannot run before the Actions minutes reset on 2026-12-01 (then run it by hand for `v2.0.0`), or the maintainer can run `mvn deploy` with a `write:packages` token — `pom.xml` (`distributionManagement`), `.github/workflows/publish.yml`, `README.md` (Installation, Publishing a Release) — source: REVIEW.md 🟠 — tracked in #29
+- [ ] Distribution through GitHub Packages — merged in PR #15: the poms deploy there, and a Publish workflow runs on each GitHub Release or by hand for a tag. The deploy names the repository on the command line, so the `v2.0.0` tag, which predates it, could be published too. First publish on 2026-12-01: the workflow, run by hand for `v2.0.0`, checked out 20effb4, matched the pom version and deployed all three artifacts ([run 46571749711](https://github.com/MohamedSalah-13/input-guard/actions/runs/46571749711)). The maintainer sees `input-guard`, `input-guard-parent` and `input-guard-scanner` on the Packages page; the `gh` token here lacks `read:packages`, so their contents were not checked. Still missing: a project that resolves them from GitHub Packages with a `read:packages` token. A consuming project built against a local deploy and against `mvn install` works — `pom.xml` (`distributionManagement`), `.github/workflows/publish.yml`, `README.md` (Installation, Publishing a Release) — source: REVIEW.md 🟠 — tracked in #29
 
 ## Remaining
 - Nothing from the declared plan. What is still open from `docs/REVIEW.md` is tracked as GitHub issues:
@@ -55,3 +55,4 @@ Since the 2.0 work the code lives in two modules. Paths below use `guard/` for
 - 2026-11-27 (feat/github-packages): distribution moved to GitHub Packages; waiting on the first publish.
 - 2026-11-27 (080f729): PR #15 merged; publishing can now handle the `v2.0.0` tag. Counts unchanged: CI and the first package publish both wait on the Actions minutes reset on 2026-12-01, or a manual `mvn deploy`.
 - 2026-11-27 (issues): what remained from `docs/REVIEW.md` became issues #17–#29; the two in-progress items link to #28 and #29.
+- 2026-12-01 (7da3eb7): the Actions minutes reset. The CI ran for the first time and passed in all five jobs (#28 closed), and the Publish workflow published `v2.0.0` to GitHub Packages. #29 stays open until a project resolves the packages from there.
